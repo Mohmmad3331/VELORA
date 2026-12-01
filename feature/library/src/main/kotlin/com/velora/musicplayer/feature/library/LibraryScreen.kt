@@ -1,0 +1,264 @@
+package com.velora.musicplayer.feature.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.velora.musicplayer.core.common.CollectionKind
+import com.velora.musicplayer.core.common.ScanState
+import com.velora.musicplayer.core.common.SongSort
+import com.velora.musicplayer.core.designsystem.EmptyStateCard
+import com.velora.musicplayer.core.designsystem.R
+import com.velora.musicplayer.core.designsystem.TrackArtwork
+import com.velora.musicplayer.core.designsystem.displayAlbum
+import com.velora.musicplayer.core.designsystem.displayArtist
+import com.velora.musicplayer.core.designsystem.quantityString
+import com.velora.musicplayer.core.ui.TrackActions
+import com.velora.musicplayer.core.ui.TrackRow
+
+@Composable
+fun LibraryScreen(
+    viewModel: LibraryViewModel,
+    actions: TrackActions,
+    permissionGranted: Boolean,
+    onRequestPermission: () -> Unit,
+    onScan: () -> Unit,
+    onCancelScan: () -> Unit,
+    onOpenCollection: (kind: String, arg: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tab by viewModel.tab.collectAsStateWithLifecycle()
+    val sort by viewModel.sort.collectAsStateWithLifecycle()
+    val songs by viewModel.songs.collectAsStateWithLifecycle()
+    val albums by viewModel.albums.collectAsStateWithLifecycle()
+    val artists by viewModel.artists.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val scan by viewModel.scanState.collectAsStateWithLifecycle()
+
+    LazyVerticalGrid(
+        columns = if (tab == LibraryTab.Albums) GridCells.Adaptive(150.dp) else GridCells.Fixed(1),
+        modifier = modifier,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.library_title), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.library_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TabTile(Icons.Rounded.MusicNote, stringResource(R.string.tab_songs), songs?.size, tab == LibraryTab.Songs, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Songs) }
+                TabTile(Icons.Rounded.Album, stringResource(R.string.tab_albums), albums?.size, tab == LibraryTab.Albums, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Albums) }
+                TabTile(Icons.Rounded.Person, stringResource(R.string.tab_artists), artists?.size, tab == LibraryTab.Artists, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Artists) }
+                TabTile(Icons.Rounded.Folder, stringResource(R.string.tab_folders), folders?.size, tab == LibraryTab.Folders, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Folders) }
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.all_songs).takeIf { tab == LibraryTab.Songs } ?: tabTitle(tab),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (tab == LibraryTab.Songs) SortMenu(sort) { viewModel.setSort(it) }
+                    Row(
+                        Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = scan != ScanState.Scanning, onClick = onScan).padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Rounded.Refresh, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.action_scan), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                if (scan == ScanState.Scanning) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                        Text(stringResource(R.string.scanning), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        Text(
+                            stringResource(R.string.action_cancel),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.clickable(onClick = onCancelScan).padding(4.dp),
+                        )
+                    }
+                }
+                if (scan is ScanState.Failed) {
+                    Text(stringResource(R.string.scan_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+
+        if (songs?.isEmpty() == true) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                if (!permissionGranted) EmptyStateCard(
+                    Icons.Rounded.MusicNote,
+                    stringResource(R.string.empty_perm_title),
+                    stringResource(R.string.empty_perm_message),
+                    primaryLabel = stringResource(R.string.empty_perm_action),
+                    onPrimary = onRequestPermission,
+                ) else EmptyStateCard(
+                    Icons.Rounded.MusicNote,
+                    stringResource(R.string.empty_none_title),
+                    stringResource(R.string.empty_none_message),
+                    primaryLabel = stringResource(R.string.action_scan),
+                    onPrimary = onScan,
+                )
+            }
+            return@LazyVerticalGrid
+        }
+
+        when (tab) {
+            LibraryTab.Songs -> songs?.let { list ->
+                itemsIndexed(list, key = { _, t -> t.id }) { index, track ->
+                    TrackRow(track, actions, onClick = { actions.play(list, index) })
+                }
+            }
+            LibraryTab.Albums -> albums?.let { list ->
+                items(list, key = { it.albumId }) { album ->
+                    Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { onOpenCollection(CollectionKind.ALBUM, album.albumId.toString()) }) {
+                        TrackArtwork(album.artTrackId, album.name, Modifier.fillMaxWidth().aspectRatio(1f), cornerRadius = 18.dp, sizePx = 360)
+                        Text(displayAlbum(album.name), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                        Text(displayArtist(album.artist), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            LibraryTab.Artists -> artists?.let { list ->
+                items(list, key = { it.name }) { artist ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onOpenCollection(CollectionKind.ARTIST, artist.name) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TrackArtwork(artist.artTrackId, artist.name, Modifier.size(52.dp), cornerRadius = 26.dp, sizePx = 160)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(displayArtist(artist.name), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                quantityString(R.plurals.songs_count, artist.trackCount) + " · " + quantityString(R.plurals.albums_count, artist.albumCount),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+            LibraryTab.Folders -> folders?.let { list ->
+                items(list, key = { it.path }) { folder ->
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onOpenCollection(CollectionKind.FOLDER, folder.path) }.padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(folder.path, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(quantityString(R.plurals.songs_count, folder.trackCount), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun tabTitle(tab: LibraryTab): String = stringResource(
+    when (tab) {
+        LibraryTab.Songs -> R.string.tab_songs
+        LibraryTab.Albums -> R.string.tab_albums
+        LibraryTab.Artists -> R.string.tab_artists
+        LibraryTab.Folders -> R.string.tab_folders
+    }
+)
+
+@Composable
+private fun TabTile(icon: ImageVector, label: String, count: Int?, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val container = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(container).clickable(onClick = onClick).padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Icon(icon, null, tint = if (selected) content else MaterialTheme.colorScheme.primary)
+        Text(label, color = content, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(count?.toString() ?: "–", color = content.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+@Composable
+private fun SortMenu(current: SongSort, onSelect: (SongSort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable { open = true }.padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Rounded.Sort, stringResource(R.string.sort_label), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            SongSort.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(when (option) {
+                                SongSort.Title -> R.string.sort_title
+                                SongSort.Artist -> R.string.sort_artist
+                                SongSort.DateAdded -> R.string.sort_recent
+                            }),
+                            color = if (option == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                    onClick = { open = false; onSelect(option) },
+                )
+            }
+        }
+    }
+}

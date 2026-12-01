@@ -1,0 +1,65 @@
+package com.velora.musicplayer
+
+import android.content.Context
+import com.velora.musicplayer.core.common.ArtworkSource
+import com.velora.musicplayer.core.data.FavoritesRepository
+import com.velora.musicplayer.core.data.LibraryRepository
+import com.velora.musicplayer.core.data.MediaChangeWatcher
+import com.velora.musicplayer.core.data.PlaylistRepository
+import com.velora.musicplayer.core.data.StatsRepository
+import com.velora.musicplayer.core.database.VeloraDatabase
+import com.velora.musicplayer.core.datastore.SettingsRepository
+import com.velora.musicplayer.core.media.MediaPermissions
+import com.velora.musicplayer.core.media.MediaStoreArtworkSource
+import com.velora.musicplayer.core.media.MediaStoreScanner
+import com.velora.musicplayer.core.playback.PlayerController
+import com.velora.musicplayer.core.ui.TrackActions
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/**
+ * Manual dependency container. Chosen over Hilt on purpose: the graph is small, it avoids
+ * annotation-processing build risk, and every module stays free of DI-framework coupling.
+ * Swap for Hilt later by providing these same instances from modules.
+ */
+class AppContainer(private val context: Context) {
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    val database: VeloraDatabase = VeloraDatabase.create(context)
+    val settings = SettingsRepository(context)
+    val artwork: ArtworkSource = MediaStoreArtworkSource(context)
+
+    val favorites = FavoritesRepository(database)
+    val stats = StatsRepository(database, settings)
+    val playlists = PlaylistRepository(database)
+    val library = LibraryRepository(database, MediaStoreScanner(context), settings, ioScope, favorites, stats)
+
+    val player = PlayerController(context, mainScope)
+    val actions = TrackActions(context, player, favorites, playlists, mainScope)
+
+    private val watcher = MediaChangeWatcher(context, mainScope) {
+        if (MediaPermissions.hasAudioAccess(context)) library.startScan()
+    }
+    private val persistence = PlaybackPersistence(player, library, settings, mainScope)
+
+    fun start() {
+        player.onTrackStarted = { id -> ioScope.launchRecord { stats.recordPlay(id) } }
+        player.connect()
+        persistence.start()
+    }
+
+    /** Called by the UI whenever audio permission state is known. */
+    fun onAudioAccessChanged(granted: Boolean) {
+        if (granted) {
+            watcher.start()
+            library.startScan()
+        } else watcher.stop()
+    }
+
+    private fun CoroutineScope.launchRecord(block: suspend () -> Unit) {
+        launch { block() }
+    }
+}

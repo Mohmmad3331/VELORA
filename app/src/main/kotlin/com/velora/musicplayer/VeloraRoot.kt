@@ -1,0 +1,297 @@
+package com.velora.musicplayer
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.contracts.ActivityResultContracts
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import android.net.Uri
+import android.widget.Toast
+import com.velora.musicplayer.core.common.ThemeMode
+import com.velora.musicplayer.core.designsystem.LocalArtworkSource
+import com.velora.musicplayer.core.designsystem.R
+import com.velora.musicplayer.core.designsystem.VeloraTheme
+import com.velora.musicplayer.core.media.MediaPermissions
+import com.velora.musicplayer.core.playback.PlayerEvent
+import com.velora.musicplayer.core.ui.MiniPlayer
+import com.velora.musicplayer.feature.home.HomeScreen
+import com.velora.musicplayer.feature.home.HomeViewModel
+import com.velora.musicplayer.feature.library.CollectionScreen
+import com.velora.musicplayer.feature.library.CollectionViewModel
+import com.velora.musicplayer.feature.library.LibraryScreen
+import com.velora.musicplayer.feature.library.LibraryViewModel
+import com.velora.musicplayer.feature.nowplaying.NowPlayingScreen
+import com.velora.musicplayer.feature.playlists.PlaylistDetailScreen
+import com.velora.musicplayer.feature.playlists.PlaylistDetailViewModel
+import com.velora.musicplayer.feature.playlists.PlaylistsScreen
+import com.velora.musicplayer.feature.playlists.PlaylistsViewModel
+import com.velora.musicplayer.feature.search.SearchScreen
+import com.velora.musicplayer.feature.search.SearchViewModel
+import com.velora.musicplayer.feature.settings.SettingsScreen
+import com.velora.musicplayer.feature.settings.SettingsViewModel
+
+private object Routes {
+    const val HOME = "home"
+    const val LIBRARY = "library"
+    const val SEARCH = "search"
+    const val PLAYLISTS = "playlists"
+    const val NOW_PLAYING = "nowplaying"
+    const val SETTINGS = "settings"
+    const val COLLECTION = "collection/{kind}/{arg}"
+    const val PLAYLIST = "playlist/{id}"
+}
+
+private data class Tab(val route: String, val icon: ImageVector, val label: Int)
+
+private val Tabs = listOf(
+    Tab(Routes.HOME, Icons.Rounded.Home, R.string.nav_home),
+    Tab(Routes.LIBRARY, Icons.Rounded.LibraryMusic, R.string.nav_library),
+    Tab(Routes.SEARCH, Icons.Rounded.Search, R.string.nav_search),
+    Tab(Routes.PLAYLISTS, Icons.AutoMirrored.Rounded.QueueMusic, R.string.nav_playlists),
+)
+
+@Composable
+fun VeloraRoot(container: AppContainer) {
+    val themeMode by container.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.Dark)
+    val dark = when (themeMode) {
+        ThemeMode.Dark -> true
+        ThemeMode.Light -> false
+        ThemeMode.System -> isSystemInDarkTheme()
+    }
+    val activity = LocalContext.current as ComponentActivity
+    DisposableEffect(dark) {
+        val style = if (dark) SystemBarStyle.dark(Color.Transparent.toArgb())
+        else SystemBarStyle.light(Color.Transparent.toArgb(), Color.Transparent.toArgb())
+        activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        onDispose {}
+    }
+    VeloraTheme(darkTheme = dark) {
+        CompositionLocalProvider(LocalArtworkSource provides container.artwork) {
+            VeloraNavHost(container)
+        }
+    }
+}
+
+@Composable
+private fun VeloraNavHost(container: AppContainer) {
+    val context = LocalContext.current
+    val navController = rememberNavController()
+    val backStack by navController.currentBackStackEntryAsState()
+    val route = backStack?.destination?.route
+
+    // ---- audio permission (asked only on user action; denial never breaks the app) ----
+    var granted by remember { mutableStateOf(MediaPermissions.hasAudioAccess(context)) }
+    val audioLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    val requestAudio = { audioLauncher.launch(MediaPermissions.audioPermission()) }
+    LaunchedEffect(granted) { container.onAudioAccessChanged(granted) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) granted = MediaPermissions.hasAudioAccess(context)
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // ---- notification permission (Android 13+), asked once when playback first starts ----
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var askedNotification by remember { mutableStateOf(false) }
+    val playerState by container.player.state.collectAsStateWithLifecycle()
+    LaunchedEffect(playerState.isPlaying) {
+        if (playerState.isPlaying && !askedNotification && Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            askedNotification = true
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    // ---- unplayable file feedback ----
+    LaunchedEffect(Unit) {
+        container.player.events.collect { event ->
+            if (event is PlayerEvent.PlaybackFailed) {
+                Toast.makeText(context, context.getString(R.string.error_playback, event.title), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val openCollection: (String, String) -> Unit = { kind, arg ->
+        navController.navigate("collection/${Uri.encode(kind)}/${Uri.encode(arg.ifEmpty { "-" })}")
+    }
+    val selectTab: (String) -> Unit = { target ->
+        navController.navigate(target) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    val selectedTab = when {
+        route == null -> Routes.HOME
+        route.startsWith("collection") -> Routes.LIBRARY
+        route.startsWith("playlist/") -> Routes.PLAYLISTS
+        route == Routes.SETTINGS -> Routes.HOME
+        else -> route
+    }
+    val showBars = route != Routes.NOW_PLAYING
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (showBars) Column {
+                MiniPlayer(container.player, onOpen = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true } })
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    Tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = selectedTab == tab.route,
+                            onClick = { selectTab(tab.route) },
+                            icon = { Icon(tab.icon, null) },
+                            label = { Text(stringResource(tab.label), maxLines = 1) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        val screenModifier = Modifier.padding(padding)
+        NavHost(navController, startDestination = Routes.HOME) {
+            composable(Routes.HOME) {
+                val vm: HomeViewModel = viewModel(factory = viewModelFactory {
+                    initializer { HomeViewModel(container.library, container.stats, container.favorites) }
+                })
+                HomeScreen(
+                    viewModel = vm,
+                    actions = container.actions,
+                    permissionGranted = granted,
+                    onRequestPermission = { requestAudio() },
+                    onScan = { container.library.startScan() },
+                    onOpenSearch = { selectTab(Routes.SEARCH) },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onToggleLanguage = { Language.toggle() },
+                    onOpenCollection = openCollection,
+                    modifier = screenModifier,
+                )
+            }
+            composable(Routes.LIBRARY) {
+                val vm: LibraryViewModel = viewModel(factory = viewModelFactory {
+                    initializer { LibraryViewModel(container.library) }
+                })
+                LibraryScreen(
+                    viewModel = vm,
+                    actions = container.actions,
+                    permissionGranted = granted,
+                    onRequestPermission = { requestAudio() },
+                    onScan = { container.library.startScan() },
+                    onCancelScan = { container.library.cancelScan() },
+                    onOpenCollection = openCollection,
+                    modifier = screenModifier,
+                )
+            }
+            composable(Routes.SEARCH) {
+                val vm: SearchViewModel = viewModel(factory = viewModelFactory {
+                    initializer { SearchViewModel(container.library, container.settings) }
+                })
+                SearchScreen(vm, container.actions, openCollection, screenModifier)
+            }
+            composable(Routes.PLAYLISTS) {
+                val vm: PlaylistsViewModel = viewModel(factory = viewModelFactory {
+                    initializer { PlaylistsViewModel(container.playlists, container.favorites, container.stats) }
+                })
+                PlaylistsScreen(
+                    viewModel = vm,
+                    onOpenPlaylist = { id -> navController.navigate("playlist/$id") },
+                    onOpenCollection = openCollection,
+                    modifier = screenModifier,
+                )
+            }
+            composable(
+                Routes.COLLECTION,
+                arguments = listOf(navArgument("kind") { type = NavType.StringType }, navArgument("arg") { type = NavType.StringType }),
+            ) { entry ->
+                val kind = entry.arguments?.getString("kind").orEmpty()
+                val arg = entry.arguments?.getString("arg").orEmpty().let { if (it == "-") "" else it }
+                val vm: CollectionViewModel = viewModel(factory = viewModelFactory {
+                    initializer { CollectionViewModel(container.library, kind, arg) }
+                })
+                CollectionScreen(kind, vm, container.actions, onBack = { navController.popBackStack() }, modifier = screenModifier)
+            }
+            composable(
+                Routes.PLAYLIST,
+                arguments = listOf(navArgument("id") { type = NavType.LongType }),
+            ) { entry ->
+                val id = entry.arguments?.getLong("id") ?: -1L
+                val vm: PlaylistDetailViewModel = viewModel(factory = viewModelFactory {
+                    initializer { PlaylistDetailViewModel(container.playlists, id) }
+                })
+                PlaylistDetailScreen(vm, container.actions, onBack = { navController.popBackStack() }, modifier = screenModifier)
+            }
+            composable(Routes.NOW_PLAYING) {
+                NowPlayingScreen(container.actions, onBack = { navController.popBackStack() }, modifier = screenModifier)
+            }
+            composable(Routes.SETTINGS) {
+                val vm: SettingsViewModel = viewModel(factory = viewModelFactory {
+                    initializer { SettingsViewModel(container.settings, container.library, container.stats) }
+                })
+                SettingsScreen(
+                    viewModel = vm,
+                    currentLanguage = Language.current(),
+                    onSetLanguage = { Language.set(it) },
+                    versionName = BuildConfig.VERSION_NAME,
+                    onBack = { navController.popBackStack() },
+                    modifier = screenModifier,
+                )
+            }
+        }
+    }
+}

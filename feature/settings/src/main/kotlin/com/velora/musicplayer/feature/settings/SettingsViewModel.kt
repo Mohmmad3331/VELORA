@@ -1,0 +1,32 @@
+package com.velora.musicplayer.feature.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.velora.musicplayer.core.common.ScanState
+import com.velora.musicplayer.core.common.ThemeMode
+import com.velora.musicplayer.core.data.LibraryRepository
+import com.velora.musicplayer.core.data.StatsRepository
+import com.velora.musicplayer.core.datastore.LastScan
+import com.velora.musicplayer.core.datastore.SettingsRepository
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class SettingsViewModel(
+    private val settings: SettingsRepository,
+    private val library: LibraryRepository,
+    private val stats: StatsRepository,
+) : ViewModel() {
+    val themeMode: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.Dark)
+    val collectStats: StateFlow<Boolean> = settings.collectStats.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val lastScan: StateFlow<LastScan?> = settings.lastScan.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val scanState: StateFlow<ScanState> = library.scanState
+
+    fun setTheme(mode: ThemeMode) { viewModelScope.launch { settings.setThemeMode(mode) } }
+    fun setCollectStats(enabled: Boolean) { viewModelScope.launch { settings.setCollectStats(enabled) } }
+    fun clearListeningHistory() { viewModelScope.launch { stats.clear() } }
+    fun clearSearchHistory() { viewModelScope.launch { settings.clearSearchHistory() } }
+    fun scan() = library.startScan()
+    fun cancelScan() = library.cancelScan()
+}

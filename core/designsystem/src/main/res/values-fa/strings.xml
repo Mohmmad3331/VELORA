@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VELORA</string>
+    <string name="tagline">هر فرکانس را احساس کن</string>
+
+    <string name="nav_home">خانه</string>
+    <string name="nav_library">کتابخانه</string>
+    <string name="nav_search">جست‌وجو</string>
+    <string name="nav_playlists">پلی‌لیست‌ها</string>
+
+    <string name="greeting_morning">صبح بخیر</string>
+    <string name="greeting_afternoon">ظهر بخیر</string>
+    <string name="greeting_evening">عصر بخیر</string>
+    <string name="greeting_night">شب بخیر</string>
+    <string name="home_subtitle">موسیقی حال و هوای تو، همین‌جاست.</string>
+    <string name="search_hint_home">جست‌وجوی آهنگ، هنرمند یا آلبوم</string>
+    <string name="lang_switch_label">EN</string>
+
+    <string name="section_continue">ادامه شنیدن</string>
+    <string name="section_most_played">پرپخش‌ترین‌ها</string>
+    <string name="section_favorites">علاقه‌مندی‌ها</string>
+    <string name="section_recently_added">اخیراً اضافه‌شده</string>
+    <string name="action_see_all">همه</string>
+    <string name="shortcut_shuffle_all">پخش تصادفی همه</string>
+
+    <string name="empty_perm_title">بگذار VELORA موسیقی‌هایت را پیدا کند</string>
+    <string name="empty_perm_message">برای ساخت کتابخانه، VELORA به فایل‌های صوتی دستگاه نیاز دارد. فایل‌های تو هرگز تغییر نمی‌کنند و جایی آپلود نمی‌شوند.</string>
+    <string name="empty_perm_action">اجازه دسترسی</string>
+    <string name="empty_none_title">موسیقی‌ای پیدا نشد</string>
+    <string name="empty_none_message">فایل‌های صوتی را به دستگاه اضافه کن و دوباره اسکن کن.</string>
+    <string name="action_scan">اسکن موسیقی</string>
+    <string name="scanning">در حال اسکن کتابخانه…</string>
+    <string name="scan_failed">اسکن ناموفق بود. دوباره تلاش کن.</string>
+    <string name="action_cancel">لغو</string>
+
+    <string name="library_title">کتابخانه من</string>
+    <string name="library_subtitle">مجموعه موسیقی تو، مرتب و همیشه در دسترس</string>
+    <string name="tab_songs">آهنگ‌ها</string>
+    <string name="tab_albums">آلبوم‌ها</string>
+    <string name="tab_artists">هنرمندان</string>
+    <string name="tab_folders">پوشه‌ها</string>
+    <string name="sort_label">مرتب‌سازی</string>
+    <string name="sort_title">عنوان</string>
+    <string name="sort_artist">هنرمند</string>
+    <string name="sort_recent">تازه‌ترین</string>
+    <string name="all_songs">تمام آهنگ‌ها</string>
+
+    <plurals name="songs_count">
+        <item quantity="other">%d آهنگ</item>
+    </plurals>
+    <plurals name="albums_count">
+        <item quantity="other">%d آلبوم</item>
+    </plurals>
+    <plurals name="duration_m">
+        <item quantity="other">%d دقیقه</item>
+    </plurals>
+    <string name="duration_hm">%1$d ساعت و %2$d دقیقه</string>
+
+    <string name="unknown_artist">هنرمند ناشناس</string>
+    <string name="unknown_album">آلبوم ناشناس</string>
+
+    <string name="search_title">جست‌وجو</string>
+    <string name="search_hint">نام آهنگ، هنرمند یا آلبوم…</string>
+    <string name="search_history">جست‌وجوهای اخیر</string>
+    <string name="search_clear_history">پاک‌کردن</string>
+    <string name="search_no_results">نتیجه‌ای برای «%s» پیدا نشد</string>
+    <string name="search_online_note">جست‌وجوی آنلاین هنوز راه‌اندازی نشده است. نتایج فقط از کتابخانه خودت می‌آیند.</string>
+    <string name="search_start">برای جست‌وجو در کتابخانه تایپ کن</string>
+    <string name="search_songs">آهنگ‌ها</string>
+
+    <string name="playlists_title">فهرست‌های پخش</string>
+    <string name="playlists_subtitle">موسیقی را به سبک خودت دسته‌بندی کن</string>
+    <string name="playlist_new">جدید</string>
+    <string name="playlist_create_title">فهرست پخش جدید</string>
+    <string name="playlist_rename_title">تغییر نام فهرست</string>
+    <string name="playlist_name_hint">نام فهرست</string>
+    <string name="playlist_create">ساخت</string>
+    <string name="playlist_save">ذخیره</string>
+    <string name="playlist_rename">تغییر نام</string>
+    <string name="playlist_delete">حذف</string>
+    <string name="playlist_delete_title">حذف فهرست پخش؟</string>
+    <string name="playlist_delete_message">فقط فهرست حذف می‌شود؛ فایل‌های موسیقی دست‌نخورده می‌مانند.</string>
+    <string name="playlists_empty">هنوز فهرستی نساخته‌ای</string>
+    <string name="playlists_empty_message">یکی بساز و از منوی ⋯ هر آهنگ، آهنگ اضافه کن.</string>
+    <string name="playlist_empty_tracks">این فهرست خالی است. از منوی ⋯ هر آهنگ، آهنگ اضافه کن.</string>
+    <string name="playlist_remove_track">حذف از فهرست</string>
+    <string name="auto_collections">مجموعه‌های خودکار</string>
+    <string name="collection_favorites">علاقه‌مندی‌ها</string>
+    <string name="collection_recent">اخیراً پخش‌شده</string>
+    <string name="collection_most">پرپخش‌ترین‌ها</string>
+    <string name="collection_added">اخیراً اضافه‌شده</string>
+    <string name="collection_empty">هنوز چیزی اینجا نیست</string>
+
+    <string name="menu_play_next">پخش بعدی</string>
+    <string name="menu_add_queue">افزودن به صف</string>
+    <string name="menu_add_favorite">افزودن به علاقه‌مندی‌ها</string>
+    <string name="menu_remove_favorite">حذف از علاقه‌مندی‌ها</string>
+    <string name="menu_add_playlist">افزودن به فهرست پخش</string>
+    <string name="menu_more">گزینه‌های بیشتر</string>
+    <string name="toast_added_queue">به صف اضافه شد</string>
+    <string name="toast_play_next">بعد از این پخش می‌شود</string>
+    <string name="toast_added_playlist">به «%s» اضافه شد</string>
+    <string name="add_to_playlist_title">افزودن به فهرست پخش</string>
+    <string name="add_to_playlist_create">ساخت فهرست جدید</string>
+    <string name="action_play">پخش</string>
+    <string name="action_shuffle">تصادفی</string>
+
+    <string name="now_playing">در حال پخش</string>
+    <string name="np_queue">صف پخش</string>
+    <string name="np_sleep">تایمر خواب</string>
+    <string name="np_fx">افکت صدا</string>
+    <string name="np_lyrics">متن آهنگ</string>
+    <string name="coming_soon">به‌زودی</string>
+    <string name="np_nothing">چیزی در حال پخش نیست</string>
+
+    <string name="cd_play">پخش</string>
+    <string name="cd_pause">توقف</string>
+    <string name="cd_next">بعدی</string>
+    <string name="cd_previous">قبلی</string>
+    <string name="cd_shuffle">پخش تصادفی</string>
+    <string name="cd_repeat_off">تکرار خاموش</string>
+    <string name="cd_repeat_one">تکرار یک آهنگ</string>
+    <string name="cd_repeat_all">تکرار همه</string>
+    <string name="cd_favorite">علاقه‌مندی</string>
+    <string name="cd_back">بازگشت</string>
+    <string name="cd_settings">تنظیمات</string>
+    <string name="cd_language">تغییر زبان</string>
+    <string name="cd_seek">جابه‌جایی در آهنگ</string>
+    <string name="cd_artwork">کاور آلبوم</string>
+    <string name="cd_remove">حذف</string>
+    <string name="cd_clear">پاک‌کردن</string>
+    <string name="cd_search">جست‌وجو</string>
+    <string name="cd_collapse">بستن پخش‌کننده</string>
+
+    <string name="queue_title">در ادامه</string>
+    <string name="queue_empty">صف پخش خالی است</string>
+    <string name="queue_clear">خالی‌کردن صف</string>
+
+    <string name="sleep_title">تایمر خواب</string>
+    <plurals name="sleep_minutes">
+        <item quantity="other">%d دقیقه</item>
+    </plurals>
+    <string name="sleep_end_of_track">پایان این آهنگ</string>
+    <string name="sleep_cancel">خاموش‌کردن تایمر</string>
+    <string name="sleep_active">توقف در %s</string>
+    <string name="sleep_active_end">توقف بعد از این آهنگ</string>
+
+    <string name="settings_title">تنظیمات</string>
+    <string name="settings_appearance">ظاهر</string>
+    <string name="settings_theme">تم</string>
+    <string name="theme_dark">تیره</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_system">سیستم</string>
+    <string name="settings_language">زبان</string>
+    <string name="lang_fa">فارسی</string>
+    <string name="lang_en">English</string>
+    <string name="settings_library">کتابخانه و اسکن</string>
+    <string name="settings_last_scan">آخرین اسکن: %s</string>
+    <string name="settings_never_scanned">هنوز اسکن نشده</string>
+    <string name="settings_auto_scan_note">با تغییر رسانه‌های دستگاه، VELORA خودکار دوباره اسکن می‌کند.</string>
+    <string name="settings_privacy">حریم خصوصی</string>
+    <string name="settings_collect_stats">ذخیره تاریخچه شنیدن</string>
+    <string name="settings_collect_stats_desc">فقط روی همین دستگاه ذخیره می‌شود و برای «ادامه شنیدن» و «پرپخش‌ترین‌ها» استفاده می‌شود.</string>
+    <string name="settings_clear_history">پاک‌کردن تاریخچه شنیدن</string>
+    <string name="settings_clear_search">پاک‌کردن تاریخچه جست‌وجو</string>
+    <string name="settings_cleared">انجام شد</string>
+    <string name="settings_about">درباره</string>
+    <string name="settings_version">نسخه %s</string>
+    <string name="settings_licenses">مجوزهای متن‌باز</string>
+    <string name="settings_licenses_body">VELORA از AndroidX (Jetpack Compose، Room، DataStore، Navigation، Media3)، Kotlin و kotlinx.coroutines استفاده می‌کند که همگی تحت مجوز Apache 2.0 هستند.</string>
+    <string name="settings_roadmap">در نسخه‌های بعدی: افکت صدا، متن آهنگ، پشتیبان‌گیری، قابلیت‌های هوشمند و ویجت.</string>
+
+    <string name="error_playback">«%s» قابل پخش نیست. رد می‌شود.</string>
+    <string name="dialog_close">بستن</string>
+    <string name="dialog_cancel">انصراف</string>
+    <string name="dialog_ok">تأیید</string>
+</resources>
