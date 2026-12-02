@@ -16,7 +16,11 @@ object LrcParser {
         for (rawLine in raw.lineSequence()) {
             val line = rawLine.trim().removePrefix("﻿")
             if (line.isEmpty()) continue
-            offsetTag.find(line)?.let { offset = it.groupValues[1].toLongOrNull() ?: 0L; continue }
+            val offsetMatch = offsetTag.find(line)
+            if (offsetMatch != null) {
+                offset = offsetMatch.groupValues[1].toLongOrNull() ?: 0L
+                continue
+            }
             val matches = timeTag.findAll(line).toList()
             if (matches.isEmpty()) {
                 if (!metaTag.matches(line)) plain += LyricLine(0L, line)
