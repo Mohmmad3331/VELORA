@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,3 +26,11 @@ jobs:
         with:
           name: velora-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - name: Publish debug APK to Releases
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk VELORA-debug.apk
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest VELORA-debug.apk --title "VELORA (latest debug build)" --notes "Debug APK built from commit ${GITHUB_SHA}. Not release-signed." --prerelease
