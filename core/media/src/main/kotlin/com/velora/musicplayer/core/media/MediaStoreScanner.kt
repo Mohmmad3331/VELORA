@@ -13,25 +13,24 @@ class MediaStoreScanner(private val context: Context) {
 
     /** Throws [SecurityException] when audio access is not granted. Cancellable. */
     suspend fun queryAll(): List<Track> = withContext(Dispatchers.IO) {
-        val a = MediaStore.Audio.Media
         val projection = arrayOf(
-            a._ID, a.TITLE, a.ARTIST, a.ALBUM, a.ALBUM_ID, a.DURATION,
-            a.DATE_ADDED, a.MIME_TYPE, a.DISPLAY_NAME, a.TRACK, a.RELATIVE_PATH,
+            MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE, MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.ALBUM, MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.DATE_ADDED, MediaStore.Audio.Media.MIME_TYPE, MediaStore.Audio.Media.DISPLAY_NAME, MediaStore.Audio.Media.TRACK, MediaStore.Audio.Media.RELATIVE_PATH,
         )
-        val selection = "${a.IS_MUSIC} != 0 AND ${a.DURATION} > 0"
+        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} > 0"
         val result = ArrayList<Track>()
-        context.contentResolver.query(a.EXTERNAL_CONTENT_URI, projection, selection, null, null)?.use { c ->
-            val iId = c.getColumnIndexOrThrow(a._ID)
-            val iTitle = c.getColumnIndexOrThrow(a.TITLE)
-            val iArtist = c.getColumnIndexOrThrow(a.ARTIST)
-            val iAlbum = c.getColumnIndexOrThrow(a.ALBUM)
-            val iAlbumId = c.getColumnIndexOrThrow(a.ALBUM_ID)
-            val iDuration = c.getColumnIndexOrThrow(a.DURATION)
-            val iAdded = c.getColumnIndexOrThrow(a.DATE_ADDED)
-            val iMime = c.getColumnIndexOrThrow(a.MIME_TYPE)
-            val iName = c.getColumnIndexOrThrow(a.DISPLAY_NAME)
-            val iTrack = c.getColumnIndexOrThrow(a.TRACK)
-            val iPath = c.getColumnIndexOrThrow(a.RELATIVE_PATH)
+        context.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, selection, null, null)?.use { c ->
+            val iId = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val iTitle = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+            val iArtist = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            val iAlbum = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val iAlbumId = c.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+            val iDuration = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val iAdded = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+            val iMime = c.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+            val iName = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+            val iTrack = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
+            val iPath = c.getColumnIndexOrThrow(MediaStore.Audio.Media.RELATIVE_PATH)
             var n = 0
             while (c.moveToNext()) {
                 if (++n % 200 == 0) ensureActive()
