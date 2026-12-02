@@ -118,7 +118,8 @@ class BackupRepository(
             val existing = backup.allPlaylists()
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
-                val name = o.optString("name").ifBlank { continue }
+                val name = o.optString("name")
+                if (name.isBlank()) continue
                 val id = existing.firstOrNull { it.name == name }?.id
                     ?: database.playlistDao().insert(PlaylistEntity(name = name, createdAt = System.currentTimeMillis()))
                 val tracks = o.optJSONArray("tracks") ?: continue
