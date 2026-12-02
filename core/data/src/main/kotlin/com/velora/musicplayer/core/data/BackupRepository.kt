@@ -111,10 +111,10 @@ class BackupRepository(
         var unmatched = 0
         fun resolve(k: String): Long? = idByKey[k].also { if (it == null) unmatched++ else applied++ }
 
-        json.optJSONArray("favorites")?.let { a ->
+        for (a in listOfNotNull(json.optJSONArray("favorites"))) {
             for (i in 0 until a.length()) resolve(a.getString(i))?.let { database.favoriteDao().add(FavoriteEntity(it, System.currentTimeMillis())) }
         }
-        json.optJSONArray("playlists")?.let { a ->
+        for (a in listOfNotNull(json.optJSONArray("playlists"))) {
             val existing = backup.allPlaylists()
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
@@ -127,7 +127,7 @@ class BackupRepository(
                 }
             }
         }
-        json.optJSONArray("smart")?.let { a ->
+        for (a in listOfNotNull(json.optJSONArray("smart"))) {
             val existing = database.smartPlaylistDao().getAll().map { it.name }.toSet()
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
@@ -138,14 +138,14 @@ class BackupRepository(
                 }
             }
         }
-        json.optJSONArray("lyrics")?.let { a ->
+        for (a in listOfNotNull(json.optJSONArray("lyrics"))) {
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
                 val id = resolve(o.optString("key")) ?: continue
                 if (database.lyricsDao().get(id) == null) database.lyricsDao().upsert(LyricsEntity(id, o.optString("text"), o.optLong("offsetMs")))
             }
         }
-        json.optJSONArray("stats")?.let { a ->
+        for (a in listOfNotNull(json.optJSONArray("stats"))) {
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
                 val id = resolve(o.optString("key")) ?: continue
