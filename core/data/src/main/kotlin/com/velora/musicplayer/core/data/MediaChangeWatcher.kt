@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 class MediaChangeWatcher(
     context: Context,
     private val scope: CoroutineScope,
-    private val onChange: () -> Unit,
+    private val onMediaChanged: () -> Unit,
 ) {
     private val resolver = context.applicationContext.contentResolver
     private var debounce: Job? = null
@@ -24,7 +24,7 @@ class MediaChangeWatcher(
             debounce?.cancel()
             debounce = scope.launch {
                 delay(2_000)
-                onChange()
+                onMediaChanged()
             }
         }
     }

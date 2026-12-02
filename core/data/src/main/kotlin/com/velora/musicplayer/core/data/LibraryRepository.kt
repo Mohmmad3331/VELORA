@@ -119,5 +119,6 @@ class LibraryRepository(
         } catch (e: Exception) {
             _scanState.value = ScanState.Failed(e.message)
         }
+        Unit
     }
 }
