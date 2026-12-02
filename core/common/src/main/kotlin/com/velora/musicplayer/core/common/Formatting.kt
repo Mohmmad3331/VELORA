@@ -24,3 +24,17 @@ fun greetingPeriod(hourOfDay: Int): GreetingPeriod = when (hourOfDay) {
 /** Escapes LIKE wildcards so user input is matched literally (use with ESCAPE '\'). */
 fun escapeLike(input: String): String =
     input.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+/** Reads at most [max] bytes (InputStream.readNBytes needs API 33, so it is avoided). */
+fun java.io.InputStream.readLimited(max: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    var total = 0
+    while (total < max) {
+        val n = read(buffer, 0, minOf(buffer.size, max - total))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+        total += n
+    }
+    return out.toByteArray()
+}

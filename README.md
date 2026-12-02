@@ -4,22 +4,25 @@
 
 > **وضعیت صادقانه:** این کد در محیط توسعه **build نشده** (SDK اندروید و Maven در دسترس نبود). اولین build واقعی را GitHub Actions انجام می‌دهد؛ اگر خطای کامپایل داد، لاگ را بفرست تا رفع شود. هیچ APK ای هنوز ساخته یا تست نشده است.
 
-## چه چیزی کار می‌کند (پیاده‌سازی‌شده در کد)
-- اسکن واقعی کتابخانه از MediaStore → Room (اسکن خودکار با تغییر رسانه + دستی + لغو)
-- پخش پس‌زمینه با Media3 / MediaSession، اعلان و کنترل قفل‌صفحه/هدست، Audio Focus، قطع هدفون
-- Home، Library (آهنگ/آلبوم/هنرمند/پوشه)، Search محلی با تاریخچه، Playlist (ساخت/تغییر نام/حذف/افزودن/حذف آهنگ)، Favorites
-- Now Playing: seek، shuffle، repeat، صف پخش (پرش/حذف/خالی‌کردن)، Sleep Timer (با fade)، علاقه‌مندی
-- آمار شنیدن محلی (اخیراً/پرپخش) با کلید خاموش‌کردن و پاک‌کردن
-- بازیابی صف و موقعیت بعد از بسته‌شدن برنامه
+## چه چیزی پیاده‌سازی شده (در کد)
+- اسکن واقعی MediaStore → Room (خودکار با تغییر رسانه + دستی + لغو) و پوشه‌های مستثنی‌شده
+- پخش پس‌زمینه Media3/MediaSession، اعلان، Audio Focus، قطع هدفون، بازیابی صف و موقعیت
+- Home، Library (آهنگ/آلبوم/هنرمند/پوشه)، Search محلی با تاریخچه، Playlist، Favorites
+- Now Playing: seek، shuffle، repeat، صف (پرش/حذف/جابه‌جایی بالا-پایین/خالی‌کردن)، Sleep Timer با fade
+- Lyrics محلی: وارد کردن .lrc/.txt یا چسباندن، هایلایت همگام، پرش با لمس، تنظیم آفست
+- Audio Studio: EQ، Bass Boost، Virtualizer روی `android.media.audiofx` (تعداد باند را خود دستگاه تعیین می‌کند)
+- Smart Playlist با قوانین (هنرمند، آلبوم، علاقه‌مندی، تعداد پخش، تازگی، طول، سقف تعداد)
+- Music DNA و پیشنهاد «برای تو» فقط از آمار شنیدن روی همین دستگاه
+- Backup/Restore (فایل JSON نسخه‌دار، پیش‌نمایش و ادغام‌کننده، بدون حذف داده)
+- Onboarding قابل‌رد، نمایش خروجی صدا، ویجت ساده (قبلی/پخش/بعدی)
 - فارسی/انگلیسی با RTL/LTR واقعی، تم تیره/روشن
-- مجوز فقط با کلیک کاربر؛ رد مجوز برنامه را از کار نمی‌اندازد
 
-## هنوز ساخته نشده (در UI با برچسب «به‌زودی» غیرفعال است یا اصلاً نیست)
-Lyrics، Audio Studio/EQ، AI، Music DNA، Backup، Widgets، Smart Playlist، drag & drop پلی‌لیست،
-انتخاب پوشه با SAF، ویرایش متادیتا، Onboarding چندمرحله‌ای، جست‌وجوی آنلاین (منبع هنوز تعیین نشده).
+## ساخته نشده (عمداً)
+AI (تولید/ترجمه متن آهنگ)، جست‌وجو و دانلود آنلاین متن (سرویس/مجوز نیاز به تصمیم مالک دارد)،
+EQ پارامتریک و ۱۰ باند ثابت (API پلتفرم پشتیبانی نمی‌کند)، ویرایش تگ‌ها، drag & drop، رنگ پویا از کاور.
 
 ## ساختار ماژول‌ها
-`app` · `core:{common, designsystem, database, datastore, media, data, playback, ui}` · `feature:{home, library, search, playlists, nowplaying, settings}`
+`app` · `core:{common, designsystem, database, datastore, media, data, playback, ui}` · `feature:{home, library, search, playlists, nowplaying, settings, onboarding, lyrics, audiostudio, musicdna}`
 
 DI دستی (`AppContainer`) به‌جای Hilt: گراف کوچک است و ریسک build را کم می‌کند؛ بعداً قابل جایگزینی است.
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.velora.musicplayer.core.common.CollectionKind
 import com.velora.musicplayer.core.common.PlaylistSummary
@@ -61,13 +63,18 @@ import com.velora.musicplayer.core.ui.TrackListScreen
 fun PlaylistsScreen(
     viewModel: PlaylistsViewModel,
     onOpenPlaylist: (Long) -> Unit,
+    onOpenSmart: (Long) -> Unit,
     onOpenCollection: (kind: String, arg: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val playlists by viewModel.summaries.collectAsStateWithLifecycle()
     val favoritesCount by viewModel.favoritesCount.collectAsStateWithLifecycle()
     val recentCount by viewModel.recentCount.collectAsStateWithLifecycle()
+    val smartLists by viewModel.smartSummaries.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
+    var smartEditor by remember { mutableStateOf<SmartEditorTarget?>(null) }
+    var smartDeleting by remember { mutableStateOf<PlaylistSummary?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var renaming by remember { mutableStateOf<PlaylistSummary?>(null) }
     var deleting by remember { mutableStateOf<PlaylistSummary?>(null) }
 
@@ -96,6 +103,34 @@ fun PlaylistsScreen(
         item { CollectionCard(Icons.Rounded.Favorite, stringResource(R.string.collection_favorites), quantityString(R.plurals.songs_count, favoritesCount)) { onOpenCollection(CollectionKind.FAVORITES, "-") } }
         item { CollectionCard(Icons.Rounded.History, stringResource(R.string.collection_recent), quantityString(R.plurals.songs_count, recentCount)) { onOpenCollection(CollectionKind.RECENTLY_PLAYED, "-") } }
         item { CollectionCard(Icons.Rounded.Star, stringResource(R.string.collection_most), null) { onOpenCollection(CollectionKind.MOST_PLAYED, "-") } }
+
+        item { SectionHeader(stringResource(R.string.smart_title), actionLabel = stringResource(R.string.smart_new), onAction = { smartEditor = SmartEditorTarget(null, "", com.velora.musicplayer.core.common.SmartRules()) }) }
+        if (smartLists.isEmpty()) item { Text(stringResource(R.string.smart_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+        items(smartLists, key = { "smart-" + it.id }) { sp ->
+            var menuOpen by remember { mutableStateOf(false) }
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface).clickable { onOpenSmart(sp.id) }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
+                }
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                    Text(sp.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(quantityString(R.plurals.songs_count, sp.trackCount), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                Box {
+                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.menu_more), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.smart_edit)) }, onClick = {
+                            menuOpen = false
+                            scope.launch { viewModel.smartRules(sp.id)?.let { smartEditor = SmartEditorTarget(sp.id, sp.name, it) } }
+                        })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.playlist_delete)) }, onClick = { menuOpen = false; smartDeleting = sp })
+                    }
+                }
+            }
+        }
 
         item { SectionHeader(stringResource(R.string.playlists_title)) }
         val list = playlists
@@ -137,6 +172,22 @@ fun PlaylistsScreen(
         }
     }
 
+    smartEditor?.let { t ->
+        SmartRulesDialog(
+            target = t,
+            onSave = { name, rules -> if (t.id == null) viewModel.createSmart(name, rules) else viewModel.updateSmart(t.id, name, rules); smartEditor = null },
+            onDismiss = { smartEditor = null },
+        )
+    }
+    smartDeleting?.let { target ->
+        AlertDialog(
+            onDismissRequest = { smartDeleting = null },
+            title = { Text(stringResource(R.string.playlist_delete_title)) },
+            text = { Text(stringResource(R.string.playlist_delete_message)) },
+            confirmButton = { TextButton(onClick = { viewModel.deleteSmart(target.id); smartDeleting = null }) { Text(stringResource(R.string.playlist_delete)) } },
+            dismissButton = { TextButton(onClick = { smartDeleting = null }) { Text(stringResource(R.string.dialog_cancel)) } },
+        )
+    }
     if (creating) NameDialog(
         title = stringResource(R.string.playlist_create_title),
         confirmLabel = stringResource(R.string.playlist_create),
@@ -198,5 +249,23 @@ fun PlaylistDetailScreen(
         emptyMessage = stringResource(R.string.playlist_empty_tracks),
         modifier = modifier,
         extraMenu = { track -> listOf(MenuAction(removeLabel) { viewModel.remove(track.id) }) },
+    )
+}
+
+@Composable
+fun SmartDetailScreen(
+    viewModel: SmartDetailViewModel,
+    actions: TrackActions,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val detail by viewModel.detail.collectAsStateWithLifecycle()
+    TrackListScreen(
+        title = detail?.info?.name.orEmpty(),
+        tracks = detail?.tracks,
+        actions = actions,
+        onBack = onBack,
+        emptyMessage = stringResource(R.string.smart_empty_hint),
+        modifier = modifier,
     )
 }

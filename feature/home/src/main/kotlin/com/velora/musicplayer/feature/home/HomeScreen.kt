@@ -71,6 +71,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val recs by viewModel.recommendations.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val greeting = stringResource(
         when (greetingPeriod(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))) {
@@ -181,6 +182,15 @@ fun HomeScreen(
                         onAction = { onOpenCollection(CollectionKind.RECENTLY_PLAYED, "-") },
                     )
                     TrackCardRow(state.recentlyPlayed, actions)
+                }
+            }
+        }
+        if (recs.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.section_for_you)) }
+            itemsIndexed(recs, key = { _, r -> "r${r.track.id}" }) { index, rec ->
+                Column {
+                    Text(stringResource(R.string.dna_reason, com.velora.musicplayer.core.designsystem.displayArtist(rec.reasonArtist)), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                    TrackRow(rec.track, actions, onClick = { actions.play(recs.map { it.track }, index) })
                 }
             }
         }

@@ -59,3 +59,17 @@ data class AlbumRow(val albumId: Long, val name: String, val artist: String, val
 data class ArtistRow(val name: String, val trackCount: Int, val albumCount: Int, val artTrackId: Long)
 data class FolderRow(val path: String, val trackCount: Int, val artTrackId: Long)
 data class PlaylistRow(val id: Long, val name: String, val trackCount: Int, val totalDurationMs: Long, val artTrackId: Long?)
+
+@Entity(tableName = "lyrics")
+data class LyricsEntity(@PrimaryKey val trackId: Long, val text: String, val offsetMs: Long)
+
+@Entity(tableName = "smart_playlists")
+data class SmartPlaylistEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val rulesJson: String,
+    val createdAt: Long,
+)
+
+@Entity(tableName = "ignored_folders")
+data class IgnoredFolderEntity(@PrimaryKey val path: String)

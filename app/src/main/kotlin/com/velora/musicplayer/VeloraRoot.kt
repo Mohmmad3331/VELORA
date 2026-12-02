@@ -73,6 +73,19 @@ import com.velora.musicplayer.feature.playlists.PlaylistsViewModel
 import com.velora.musicplayer.feature.search.SearchScreen
 import com.velora.musicplayer.feature.search.SearchViewModel
 import com.velora.musicplayer.feature.settings.SettingsScreen
+import com.velora.musicplayer.feature.audiostudio.AudioStudioScreen
+import com.velora.musicplayer.feature.lyrics.LyricsScreen
+import com.velora.musicplayer.feature.musicdna.MusicDnaScreen
+import com.velora.musicplayer.feature.onboarding.OnboardingScreen
+import com.velora.musicplayer.feature.playlists.SmartDetailScreen
+import com.velora.musicplayer.feature.playlists.SmartDetailViewModel
+import com.velora.musicplayer.core.playback.AudioEffectsHub
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import kotlinx.coroutines.launch
 import com.velora.musicplayer.feature.settings.SettingsViewModel
 
 private object Routes {
@@ -84,6 +97,10 @@ private object Routes {
     const val SETTINGS = "settings"
     const val COLLECTION = "collection/{kind}/{arg}"
     const val PLAYLIST = "playlist/{id}"
+    const val SMART = "smart/{id}"
+    const val LYRICS = "lyrics"
+    const val AUDIO_STUDIO = "audiostudio"
+    const val DNA = "musicdna"
 }
 
 private data class Tab(val route: String, val icon: ImageVector, val label: Int)
@@ -160,6 +177,7 @@ private fun VeloraNavHost(container: AppContainer) {
         }
     }
 
+    val onboardingDone by container.settings.onboardingDone.collectAsStateWithLifecycle(initialValue = null)
     val openCollection: (String, String) -> Unit = { kind, arg ->
         navController.navigate("collection/${Uri.encode(kind)}/${Uri.encode(arg.ifEmpty { "-" })}")
     }
@@ -173,11 +191,33 @@ private fun VeloraNavHost(container: AppContainer) {
     val selectedTab = when {
         route == null -> Routes.HOME
         route.startsWith("collection") -> Routes.LIBRARY
-        route.startsWith("playlist/") -> Routes.PLAYLISTS
-        route == Routes.SETTINGS -> Routes.HOME
+        route.startsWith("playlist/") || route.startsWith("smart/") -> Routes.PLAYLISTS
+        route == Routes.SETTINGS || route == Routes.DNA -> Routes.HOME
         else -> route
     }
-    val showBars = route != Routes.NOW_PLAYING
+    val showBars = route != Routes.NOW_PLAYING && route != Routes.LYRICS && route != Routes.AUDIO_STUDIO
+
+    val done = onboardingDone
+    if (done == null) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        return
+    }
+    if (!done) {
+        val obScope = androidx.compose.runtime.rememberCoroutineScope()
+        val theme by container.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.Dark)
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            OnboardingScreen(
+                permissionGranted = granted,
+                onRequestPermission = { requestAudio() },
+                currentLanguage = Language.current(),
+                onSetLanguage = { Language.set(it) },
+                themeMode = theme,
+                onSetTheme = { m -> obScope.launch { container.settings.setThemeMode(m) } },
+                onFinish = { obScope.launch { container.settings.setOnboardingDone() } },
+            )
+        }
+        return
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -208,7 +248,7 @@ private fun VeloraNavHost(container: AppContainer) {
         NavHost(navController, startDestination = Routes.HOME) {
             composable(Routes.HOME) {
                 val vm: HomeViewModel = viewModel(factory = viewModelFactory {
-                    initializer { HomeViewModel(container.library, container.stats, container.favorites) }
+                    initializer { HomeViewModel(container.library, container.stats, container.favorites, container.musicDna) }
                 })
                 HomeScreen(
                     viewModel = vm,
@@ -246,11 +286,12 @@ private fun VeloraNavHost(container: AppContainer) {
             }
             composable(Routes.PLAYLISTS) {
                 val vm: PlaylistsViewModel = viewModel(factory = viewModelFactory {
-                    initializer { PlaylistsViewModel(container.playlists, container.favorites, container.stats) }
+                    initializer { PlaylistsViewModel(container.playlists, container.favorites, container.stats, container.smartPlaylists) }
                 })
                 PlaylistsScreen(
                     viewModel = vm,
                     onOpenPlaylist = { id -> navController.navigate("playlist/$id") },
+                    onOpenSmart = { id -> navController.navigate("smart/$id") },
                     onOpenCollection = openCollection,
                     modifier = screenModifier,
                 )
@@ -276,18 +317,50 @@ private fun VeloraNavHost(container: AppContainer) {
                 })
                 PlaylistDetailScreen(vm, container.actions, onBack = { navController.popBackStack() }, modifier = screenModifier)
             }
+            composable(
+                Routes.SMART,
+                arguments = listOf(navArgument("id") { type = NavType.LongType }),
+            ) { entry ->
+                val id = entry.arguments?.getLong("id") ?: -1L
+                val vm: SmartDetailViewModel = viewModel(factory = viewModelFactory {
+                    initializer { SmartDetailViewModel(container.smartPlaylists, id) }
+                })
+                SmartDetailScreen(vm, container.actions, onBack = { navController.popBackStack() }, modifier = screenModifier)
+            }
             composable(Routes.NOW_PLAYING) {
-                NowPlayingScreen(container.actions, onBack = { navController.popBackStack() }, modifier = screenModifier)
+                NowPlayingScreen(
+                    container.actions,
+                    onBack = { navController.popBackStack() },
+                    onOpenLyrics = { navController.navigate(Routes.LYRICS) { launchSingleTop = true } },
+                    onOpenAudioStudio = { navController.navigate(Routes.AUDIO_STUDIO) { launchSingleTop = true } },
+                    modifier = screenModifier,
+                )
+            }
+            composable(Routes.LYRICS) {
+                LyricsScreen(container.player, container.lyrics, onBack = { navController.popBackStack() }, modifier = screenModifier)
+            }
+            composable(Routes.AUDIO_STUDIO) {
+                AudioStudioScreen(AudioEffectsHub, onBack = { navController.popBackStack() }, modifier = screenModifier)
+            }
+            composable(Routes.DNA) {
+                val dnaScope = androidx.compose.runtime.rememberCoroutineScope()
+                MusicDnaScreen(
+                    container.musicDna, container.actions,
+                    onClearTasteData = { dnaScope.launch { container.stats.clear() } },
+                    onBack = { navController.popBackStack() },
+                    modifier = screenModifier,
+                )
             }
             composable(Routes.SETTINGS) {
                 val vm: SettingsViewModel = viewModel(factory = viewModelFactory {
-                    initializer { SettingsViewModel(container.settings, container.library, container.stats) }
+                    initializer { SettingsViewModel(container.settings, container.library, container.stats, container.backup) }
                 })
                 SettingsScreen(
                     viewModel = vm,
                     currentLanguage = Language.current(),
                     onSetLanguage = { Language.set(it) },
                     versionName = BuildConfig.VERSION_NAME,
+                    onOpenMusicDna = { navController.navigate(Routes.DNA) },
                     onBack = { navController.popBackStack() },
                     modifier = screenModifier,
                 )

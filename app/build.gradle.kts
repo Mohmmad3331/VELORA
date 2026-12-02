@@ -45,6 +45,10 @@ dependencies {
     implementation(project(":feature:playlists"))
     implementation(project(":feature:nowplaying"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:onboarding"))
+    implementation(project(":feature:lyrics"))
+    implementation(project(":feature:audiostudio"))
+    implementation(project(":feature:musicdna"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.core.ktx)

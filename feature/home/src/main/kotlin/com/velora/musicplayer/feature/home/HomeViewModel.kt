@@ -6,7 +6,9 @@ import com.velora.musicplayer.core.common.ScanState
 import com.velora.musicplayer.core.common.SongSort
 import com.velora.musicplayer.core.common.Track
 import com.velora.musicplayer.core.data.FavoritesRepository
+import com.velora.musicplayer.core.common.Recommendation
 import com.velora.musicplayer.core.data.LibraryRepository
+import com.velora.musicplayer.core.data.MusicDnaRepository
 import com.velora.musicplayer.core.data.StatsRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +38,13 @@ class HomeViewModel(
     private val library: LibraryRepository,
     stats: StatsRepository,
     favorites: FavoritesRepository,
+    dna: MusicDnaRepository,
 ) : ViewModel() {
+    /** Empty until there is enough listening history; computed on-device only. */
+    val recommendations: StateFlow<List<Recommendation>> = dna.observe()
+        .map { if (it.enoughData) it.recommendations.take(5) else emptyList() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
 
     private val lists = combine(
         library.observeRecentlyAdded(12),

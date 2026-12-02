@@ -26,6 +26,11 @@ class VeloraPlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
+        AudioEffectsHub.attach(player.audioSessionId)
+        player.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) = AudioEffectsHub.attach(audioSessionId)
+        })
+
         val launch = packageManager.getLaunchIntentForPackage(packageName)
         val builder = MediaSession.Builder(this, player)
         if (launch != null) {
@@ -44,6 +49,7 @@ class VeloraPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        AudioEffectsHub.release()
         session?.run {
             player.release()
             release()

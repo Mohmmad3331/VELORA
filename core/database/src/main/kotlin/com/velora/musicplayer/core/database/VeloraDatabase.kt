@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
     entities = [
         TrackEntity::class, FavoriteEntity::class, PlaylistEntity::class,
         PlaylistTrackEntity::class, PlayStatEntity::class,
+        LyricsEntity::class, SmartPlaylistEntity::class, IgnoredFolderEntity::class,
     ],
     version = 1,
     exportSchema = false,
@@ -18,6 +19,11 @@ abstract class VeloraDatabase : RoomDatabase() {
     abstract fun favoriteDao(): FavoriteDao
     abstract fun statsDao(): StatsDao
     abstract fun playlistDao(): PlaylistDao
+    abstract fun lyricsDao(): LyricsDao
+    abstract fun smartPlaylistDao(): SmartPlaylistDao
+    abstract fun ignoredFolderDao(): IgnoredFolderDao
+    abstract fun backupDao(): BackupDao
+    abstract fun insightsDao(): InsightsDao
 
     companion object {
         fun create(context: Context): VeloraDatabase =

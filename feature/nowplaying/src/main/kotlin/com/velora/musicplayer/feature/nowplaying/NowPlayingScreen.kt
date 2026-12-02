@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Notes
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -81,6 +82,8 @@ import com.velora.musicplayer.core.ui.TrackActions
 fun NowPlayingScreen(
     actions: TrackActions,
     onBack: () -> Unit,
+    onOpenLyrics: () -> Unit,
+    onOpenAudioStudio: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val player = actions.player
@@ -179,14 +182,13 @@ fun NowPlayingScreen(
         }
         Spacer(Modifier.height(18.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            // Lyrics and Audio FX are planned, not built yet: shown disabled and labelled.
-            ToolButton(Icons.Rounded.Notes, stringResource(R.string.np_lyrics), enabled = false, badge = stringResource(R.string.coming_soon)) {}
+            ToolButton(Icons.Rounded.Notes, stringResource(R.string.np_lyrics), enabled = true) { onOpenLyrics() }
             ToolButton(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.np_queue), enabled = true) { showQueue = true }
             ToolButton(
                 Icons.Rounded.Timer, stringResource(R.string.np_sleep), enabled = true,
                 highlighted = state.sleepRemainingMs != null || state.sleepAtEndOfTrack,
             ) { showSleep = true }
-            ToolButton(Icons.Rounded.GraphicEq, stringResource(R.string.np_fx), enabled = false, badge = stringResource(R.string.coming_soon)) {}
+            ToolButton(Icons.Rounded.GraphicEq, stringResource(R.string.np_fx), enabled = true) { onOpenAudioStudio() }
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -280,6 +282,12 @@ private fun QueueSheet(player: PlayerController, onDismiss: () -> Unit) {
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(entry.title, color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(displayArtist(entry.artist.ifBlank { UNKNOWN }), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    IconButton(onClick = { player.moveQueueItem(index, index - 1) }, enabled = index > 0) {
+                        Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.queue_move_up), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { player.moveQueueItem(index, index + 1) }, enabled = index < state.queue.lastIndex) {
+                        Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.queue_move_down), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = { player.removeFromQueue(index) }) {
                         Icon(Icons.Rounded.Close, stringResource(R.string.cd_remove), tint = MaterialTheme.colorScheme.onSurfaceVariant)

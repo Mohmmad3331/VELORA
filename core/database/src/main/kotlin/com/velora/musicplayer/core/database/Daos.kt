@@ -140,3 +140,84 @@ interface PlaylistDao {
     @Query("DELETE FROM playlist_tracks WHERE playlistId = :id AND trackId = :trackId")
     suspend fun removeTrack(id: Long, trackId: Long)
 }
+
+@Dao
+interface LyricsDao {
+    @Query("SELECT * FROM lyrics WHERE trackId = :trackId")
+    fun observe(trackId: Long): Flow<LyricsEntity?>
+
+    @Upsert
+    suspend fun upsert(entity: LyricsEntity)
+
+    @Query("DELETE FROM lyrics WHERE trackId = :trackId")
+    suspend fun delete(trackId: Long)
+
+    @Query("SELECT * FROM lyrics")
+    suspend fun getAll(): List<LyricsEntity>
+
+    @Query("SELECT * FROM lyrics WHERE trackId = :trackId")
+    suspend fun get(trackId: Long): LyricsEntity?
+}
+
+@Dao
+interface SmartPlaylistDao {
+    @Insert
+    suspend fun insert(entity: SmartPlaylistEntity): Long
+
+    @Upsert
+    suspend fun upsert(entity: SmartPlaylistEntity)
+
+    @Query("DELETE FROM smart_playlists WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM smart_playlists ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<SmartPlaylistEntity>>
+
+    @Query("SELECT * FROM smart_playlists")
+    suspend fun getAll(): List<SmartPlaylistEntity>
+}
+
+@Dao
+interface IgnoredFolderDao {
+    @Query("SELECT path FROM ignored_folders")
+    fun observeAll(): Flow<List<String>>
+
+    @Query("SELECT path FROM ignored_folders")
+    suspend fun getAll(): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun add(entity: IgnoredFolderEntity)
+
+    @Query("DELETE FROM ignored_folders WHERE path = :path")
+    suspend fun remove(path: String)
+}
+
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM tracks")
+    suspend fun allTracks(): List<TrackEntity>
+
+    @Query("SELECT * FROM favorites")
+    suspend fun allFavorites(): List<FavoriteEntity>
+
+    @Query("SELECT * FROM play_stats")
+    suspend fun allStats(): List<PlayStatEntity>
+
+    @Query("SELECT * FROM playlists")
+    suspend fun allPlaylists(): List<PlaylistEntity>
+
+    @Query("SELECT * FROM playlist_tracks ORDER BY playlistId ASC, position ASC")
+    suspend fun allPlaylistItems(): List<PlaylistTrackEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putStat(stat: PlayStatEntity)
+
+    @Query("SELECT * FROM play_stats WHERE trackId = :trackId")
+    suspend fun stat(trackId: Long): PlayStatEntity?
+}
+
+@Dao
+interface InsightsDao {
+    @Query("SELECT * FROM play_stats")
+    fun observeStats(): Flow<List<PlayStatEntity>>
+}

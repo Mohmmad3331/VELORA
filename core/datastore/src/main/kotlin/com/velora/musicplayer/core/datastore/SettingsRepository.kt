@@ -30,6 +30,8 @@ class SettingsRepository(context: Context) {
         val QUEUE_POSITION = longPreferencesKey("queue_position")
         val LAST_SCAN_COUNT = intPreferencesKey("last_scan_count")
         val LAST_SCAN_AT = longPreferencesKey("last_scan_at")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val EFFECTS = stringPreferencesKey("audio_effects")
     }
 
     val themeMode: Flow<ThemeMode> = store.data.map { ThemeMode.fromKey(it[Keys.THEME]) }
@@ -41,6 +43,13 @@ class SettingsRepository(context: Context) {
         val at = prefs[Keys.LAST_SCAN_AT] ?: return@map null
         LastScan(prefs[Keys.LAST_SCAN_COUNT] ?: 0, at)
     }
+
+    /** null = not read yet. */
+    val onboardingDone: Flow<Boolean?> = store.data.map { it[Keys.ONBOARDING_DONE] ?: false }
+    suspend fun setOnboardingDone() = store.edit { it[Keys.ONBOARDING_DONE] = true }
+
+    val effects: Flow<String?> = store.data.map { it[Keys.EFFECTS] }
+    suspend fun saveEffects(serialized: String) = store.edit { it[Keys.EFFECTS] = serialized }
 
     suspend fun setThemeMode(mode: ThemeMode) = store.edit { it[Keys.THEME] = mode.key }
     suspend fun setCollectStats(enabled: Boolean) = store.edit { it[Keys.COLLECT_STATS] = enabled }

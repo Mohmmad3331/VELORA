@@ -86,6 +86,16 @@ class LibraryRepository(
         return ids.mapNotNull { found[it] }
     }
 
+    // ---- excluded folders ----
+    fun observeIgnoredFolders(): Flow<Set<String>> = database.ignoredFolderDao().observeAll().map { it.toSet() }
+
+    /** Excluding a folder hides its songs from the library; the files themselves are untouched. */
+    suspend fun setFolderIgnored(path: String, ignored: Boolean) {
+        if (ignored) database.ignoredFolderDao().add(com.velora.musicplayer.core.database.IgnoredFolderEntity(path))
+        else database.ignoredFolderDao().remove(path)
+        startScan()
+    }
+
     // ---- scanning ----
     /** Starts a scan unless one is already running. */
     fun startScan() {
@@ -102,7 +112,8 @@ class LibraryRepository(
     private suspend fun runScan() = mutex.withLock {
         _scanState.value = ScanState.Scanning
         try {
-            val found = scanner.queryAll()
+            val ignored = database.ignoredFolderDao().getAll()
+            val found = scanner.queryAll().filter { t -> ignored.none { t.folder.startsWith(it) } }
             database.withTransaction {
                 val existing = dao.allIds()
                 dao.upsertAll(found.map { it.toEntity() })

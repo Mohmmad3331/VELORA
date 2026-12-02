@@ -164,6 +164,10 @@ class PlayerController(context: Context, private val scope: CoroutineScope) {
         if (index in 0 until it.mediaItemCount) it.removeMediaItem(index)
     }
 
+    fun moveQueueItem(from: Int, to: Int) = withController {
+        if (from in 0 until it.mediaItemCount && to in 0 until it.mediaItemCount && from != to) it.moveMediaItem(from, to)
+    }
+
     fun clearQueue() = withController {
         it.stop()
         it.clearMediaItems()

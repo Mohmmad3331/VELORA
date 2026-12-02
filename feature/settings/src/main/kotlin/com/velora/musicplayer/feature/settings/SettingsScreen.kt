@@ -13,6 +13,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.rememberCoroutineScope
+import com.velora.musicplayer.core.data.BackupData
+import com.velora.musicplayer.core.data.BackupException
+import kotlinx.coroutines.launch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -48,6 +58,7 @@ fun SettingsScreen(
     currentLanguage: String,
     onSetLanguage: (String) -> Unit,
     versionName: String,
+    onOpenMusicDna: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,6 +69,30 @@ fun SettingsScreen(
     val context = LocalContext.current
     val doneText = stringResource(R.string.settings_cleared)
     var licenses by remember { mutableStateOf(false) }
+    var foldersOpen by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<BackupData?>(null) }
+    val scope = rememberCoroutineScope()
+    val exportDone = stringResource(R.string.backup_done)
+    val exportFailed = stringResource(R.string.backup_failed)
+    val invalidText = stringResource(R.string.backup_invalid)
+    val newerText = stringResource(R.string.backup_newer)
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            val ok = viewModel.exportBackup(uri)
+            Toast.makeText(context, if (ok) exportDone else exportFailed, Toast.LENGTH_SHORT).show()
+        }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            viewModel.readBackup(uri).fold(
+                onSuccess = { pendingRestore = it },
+                onFailure = { e ->
+                    val newer = (e as? BackupException)?.reason == BackupException.Reason.NewerVersion
+                    Toast.makeText(context, if (newer) newerText else invalidText, Toast.LENGTH_LONG).show()
+                },
+            )
+        }
+    }
 
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -110,6 +145,19 @@ fun SettingsScreen(
             }
         }
 
+        Group(stringResource(R.string.settings_features)) {
+            ActionText(stringResource(R.string.dna_title)) { onOpenMusicDna() }
+            ActionText(stringResource(R.string.folders_excluded)) { foldersOpen = true }
+        }
+
+        Group(stringResource(R.string.output_title)) { OutputInfo() }
+
+        Group(stringResource(R.string.backup_title)) {
+            Text(stringResource(R.string.backup_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            ActionText(stringResource(R.string.backup_export)) { exportLauncher.launch("velora-backup.json") }
+            ActionText(stringResource(R.string.backup_restore)) { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+        }
+
         Group(stringResource(R.string.settings_privacy)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -133,12 +181,75 @@ fun SettingsScreen(
         }
     }
 
+    if (foldersOpen) {
+        val folders by viewModel.folders.collectAsStateWithLifecycle()
+        val ignored by viewModel.ignoredFolders.collectAsStateWithLifecycle()
+        val all = (folders.map { it.path } + ignored).distinct().sorted()
+        AlertDialog(
+            onDismissRequest = { foldersOpen = false },
+            title = { Text(stringResource(R.string.folders_excluded)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.folders_excluded_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    if (all.isEmpty()) Text(stringResource(R.string.folders_none), modifier = Modifier.padding(top = 12.dp))
+                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                        items(all, key = { it }) { path ->
+                            Row(Modifier.fillMaxWidth().clickable { viewModel.setFolderIgnored(path, path !in ignored) }, verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = path in ignored, onCheckedChange = { viewModel.setFolderIgnored(path, it) })
+                                Text(path, maxLines = 2, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { foldersOpen = false; viewModel.scan() }) { Text(stringResource(R.string.dialog_close)) } },
+        )
+    }
+    pendingRestore?.let { data ->
+        val pv = data.preview
+        val resultTemplate = stringResource(R.string.backup_result)
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text(stringResource(R.string.backup_confirm_title)) },
+            text = { Text(stringResource(R.string.backup_confirm_body, pv.favorites, pv.playlists, pv.smartPlaylists, pv.lyrics, pv.stats)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingRestore = null
+                    scope.launch {
+                        val r = viewModel.applyBackup(data)
+                        Toast.makeText(context, String.format(resultTemplate, r.applied, r.unmatched), Toast.LENGTH_LONG).show()
+                    }
+                }) { Text(stringResource(R.string.backup_restore_btn)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text(stringResource(R.string.dialog_cancel)) } },
+        )
+    }
     if (licenses) AlertDialog(
         onDismissRequest = { licenses = false },
         title = { Text(stringResource(R.string.settings_licenses)) },
         text = { Text(stringResource(R.string.settings_licenses_body)) },
         confirmButton = { TextButton(onClick = { licenses = false }) { Text(stringResource(R.string.dialog_close)) } },
     )
+}
+
+@Composable
+private fun OutputInfo() {
+    val context = LocalContext.current
+    val am = remember { context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager }
+    val labels = remember(am) {
+        am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).mapNotNull { d ->
+            when (d.type) {
+                android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET -> R.string.output_wired
+                android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> R.string.output_bt
+                android.media.AudioDeviceInfo.TYPE_USB_DEVICE, android.media.AudioDeviceInfo.TYPE_USB_HEADSET -> R.string.output_usb
+                android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> null
+                else -> R.string.output_other
+            }
+        }.distinct()
+    }
+    if (labels.isEmpty()) Text(stringResource(R.string.output_none), color = MaterialTheme.colorScheme.onSurface)
+    labels.forEach { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurface) }
+    Text(stringResource(R.string.output_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
