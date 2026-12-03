@@ -42,6 +42,7 @@ class SettingsRepository(context: Context) {
         val LAST_SCAN_AT = longPreferencesKey("last_scan_at")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val EFFECTS = stringPreferencesKey("audio_effects")
+        val CUSTOM_PRESETS = stringPreferencesKey("custom_presets")
         val ASR_KEY = stringPreferencesKey("asr_api_key_enc")
         val ASR_BASE = stringPreferencesKey("asr_base_url")
         val ASR_MODEL = stringPreferencesKey("asr_model")
@@ -63,6 +64,8 @@ class SettingsRepository(context: Context) {
     suspend fun setOnboardingDone() = store.edit { it[Keys.ONBOARDING_DONE] = true }
 
     val effects: Flow<String?> = store.data.map { it[Keys.EFFECTS] }
+    val customPresets: Flow<String?> = store.data.map { it[Keys.CUSTOM_PRESETS] }
+    suspend fun saveCustomPresets(serialized: String) = store.edit { it[Keys.CUSTOM_PRESETS] = serialized }
     suspend fun saveEffects(serialized: String) = store.edit { it[Keys.EFFECTS] = serialized }
 
     /** null when no key has been saved (or it can no longer be decrypted). */

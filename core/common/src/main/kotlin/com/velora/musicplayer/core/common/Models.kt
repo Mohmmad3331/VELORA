@@ -48,7 +48,7 @@ data class PlaylistSummary(
     val artTrackId: Long?,
 )
 
-enum class SongSort { Title, Artist, DateAdded }
+enum class SongSort { Title, Artist, DateAdded, Album, Duration }
 
 enum class ThemeMode(val key: String) {
     Dark("dark"), Light("light"), System("system");

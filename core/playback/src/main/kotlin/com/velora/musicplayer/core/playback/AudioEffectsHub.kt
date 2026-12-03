@@ -40,6 +40,22 @@ data class EffectSettings(
     }
 }
 
+/** A user-saved equalizer setup (band levels in millibels + bass / virtualizer strength). */
+data class CustomPreset(val name: String, val bandLevelsMb: List<Int>, val bass: Int, val virtualizer: Int) {
+    companion object {
+        fun serializeAll(list: List<CustomPreset>): String =
+            list.joinToString("\n") { listOf(it.name.replace('|', ' ').replace('\n', ' '), it.bandLevelsMb.joinToString(","), it.bass, it.virtualizer).joinToString("|") }
+
+        fun parseAll(s: String?): List<CustomPreset> = s.orEmpty().lines().mapNotNull { line ->
+            try {
+                val p = line.split('|')
+                if (p.size != 4 || p[0].isBlank()) null
+                else CustomPreset(p[0], p[1].split(',').filter { it.isNotBlank() }.map { it.toInt() }, p[2].toInt(), p[3].toInt())
+            } catch (e: Exception) { null }
+        }
+    }
+}
+
 /**
  * Bridges the UI and the playback service (same process). The service calls [attach] with the
  * player's audio session id; the UI reads [capabilities] and edits [settings]. Uses only the
@@ -116,6 +132,15 @@ object AudioEffectsHub {
             }
         } catch (e: Exception) { /* preset unavailable on this device */ }
         applyAll()
+    }
+
+    /** Current settings as a savable preset. */
+    fun snapshot(name: String) = _settings.value.let { CustomPreset(name.trim(), it.bandLevelsMb, it.bassStrength, it.virtualizerStrength) }
+
+    fun applyCustom(preset: CustomPreset) = change { s ->
+        val caps = _capabilities.value
+        val levels = List(s.bandLevelsMb.size) { i -> preset.bandLevelsMb.getOrElse(i) { 0 }.coerceIn(caps.minLevelMb, caps.maxLevelMb) }
+        s.copy(enabled = true, preset = -1, bandLevelsMb = levels, bassStrength = preset.bass.coerceIn(0, 1000), virtualizerStrength = preset.virtualizer.coerceIn(0, 1000))
     }
 
     fun reset() = change { EffectSettings(enabled = it.enabled, bandLevelsMb = List(it.bandLevelsMb.size) { 0 }) }

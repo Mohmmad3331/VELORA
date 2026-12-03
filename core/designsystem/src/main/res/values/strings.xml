@@ -43,6 +43,18 @@
     <string name="sort_title">Title</string>
     <string name="sort_artist">Artist</string>
     <string name="sort_recent">Recently added</string>
+    <string name="sort_album">Album</string>
+    <string name="sort_duration">Duration</string>
+    <string name="sort_order_asc">Order: ascending (tap to reverse)</string>
+    <string name="sort_order_desc">Order: descending (tap to reverse)</string>
+    <string name="view_grid">Grid view</string>
+    <string name="view_list">List view</string>
+    <string name="library_filter_hint">Filter songs, artists or albums</string>
+    <string name="library_filter_empty">No songs match this filter.</string>
+    <string name="filter_all">All</string>
+    <string name="filter_short">Under 3 min</string>
+    <string name="filter_medium">3–6 min</string>
+    <string name="filter_long">Over 6 min</string>
     <string name="all_songs">All songs</string>
 
     <plurals name="songs_count">
@@ -210,6 +222,10 @@
     <string name="fx_bass">Bass boost</string>
     <string name="fx_virtualizer">Virtualizer (spatial sound)</string>
     <string name="fx_reset">Reset</string>
+    <string name="fx_my_presets">My presets</string>
+    <string name="fx_save_preset">Save as preset</string>
+    <string name="fx_preset_name">Preset name</string>
+    <string name="fx_delete_preset">Delete preset</string>
     <string name="fx_note">High gains can distort; lower a band if you hear crackling. A parametric EQ isn\'t available through Android\'s effect API.</string>
     <string name="smart_title">Smart playlists</string>
     <string name="smart_new">New smart playlist</string>

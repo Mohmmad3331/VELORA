@@ -28,6 +28,8 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sort
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -78,9 +80,15 @@ fun LibraryScreen(
     val artists by viewModel.artists.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val scan by viewModel.scanState.collectAsStateWithLifecycle()
+    val grid by viewModel.grid.collectAsStateWithLifecycle()
+    val descending by viewModel.descending.collectAsStateWithLifecycle()
+    val filterText by viewModel.filterText.collectAsStateWithLifecycle()
+    val durationFilter by viewModel.durationFilter.collectAsStateWithLifecycle()
+    val totalSongs by viewModel.totalSongs.collectAsStateWithLifecycle()
+    val asGrid = grid && tab != LibraryTab.Folders
 
     LazyVerticalGrid(
-        columns = if (tab == LibraryTab.Albums) GridCells.Adaptive(150.dp) else GridCells.Fixed(1),
+        columns = if (tab == LibraryTab.Albums || asGrid) GridCells.Adaptive(150.dp) else GridCells.Fixed(1),
         modifier = modifier,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -94,7 +102,7 @@ fun LibraryScreen(
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TabTile(Icons.Rounded.MusicNote, stringResource(R.string.tab_songs), songs?.size, tab == LibraryTab.Songs, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Songs) }
+                TabTile(Icons.Rounded.MusicNote, stringResource(R.string.tab_songs), totalSongs, tab == LibraryTab.Songs, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Songs) }
                 TabTile(Icons.Rounded.Album, stringResource(R.string.tab_albums), albums?.size, tab == LibraryTab.Albums, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Albums) }
                 TabTile(Icons.Rounded.Person, stringResource(R.string.tab_artists), artists?.size, tab == LibraryTab.Artists, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Artists) }
                 TabTile(Icons.Rounded.Folder, stringResource(R.string.tab_folders), folders?.size, tab == LibraryTab.Folders, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Folders) }
@@ -110,7 +118,13 @@ fun LibraryScreen(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
-                    if (tab == LibraryTab.Songs) SortMenu(sort) { viewModel.setSort(it) }
+                    if (tab != LibraryTab.Folders) Icon(
+                        if (grid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView,
+                        stringResource(if (grid) R.string.view_list else R.string.view_grid),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewModel.toggleGrid() }.padding(8.dp).size(20.dp),
+                    )
+                    if (tab == LibraryTab.Songs) SortMenu(sort, descending, onToggleOrder = { viewModel.toggleDescending() }) { viewModel.setSort(it) }
                     Row(
                         Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = scan != ScanState.Scanning, onClick = onScan).padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -138,7 +152,41 @@ fun LibraryScreen(
             }
         }
 
-        if (songs?.isEmpty() == true) {
+        if (tab == LibraryTab.Songs && (totalSongs ?: 0) > 0) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = filterText,
+                        onValueChange = viewModel::setFilterText,
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.library_filter_hint)) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DurationFilter.entries.forEach { f ->
+                            androidx.compose.material3.FilterChip(
+                                selected = durationFilter == f,
+                                onClick = { viewModel.setDurationFilter(f) },
+                                label = {
+                                    Text(
+                                        stringResource(when (f) {
+                                            DurationFilter.All -> R.string.filter_all
+                                            DurationFilter.Short -> R.string.filter_short
+                                            DurationFilter.Medium -> R.string.filter_medium
+                                            DurationFilter.Long -> R.string.filter_long
+                                        }),
+                                        maxLines = 1,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (songs?.isEmpty() == true && (totalSongs ?: 0) == 0) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 if (!permissionGranted) EmptyStateCard(
                     Icons.Rounded.MusicNote,
@@ -157,10 +205,24 @@ fun LibraryScreen(
             return@LazyVerticalGrid
         }
 
+        if (tab == LibraryTab.Songs && songs?.isEmpty() == true) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.library_filter_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
+            }
+        }
+
         when (tab) {
             LibraryTab.Songs -> songs?.let { list ->
                 itemsIndexed(list, key = { _, t -> t.id }) { index, track ->
-                    TrackRow(track, actions, onClick = { actions.play(list, index) })
+                    if (asGrid) {
+                        Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { actions.play(list, index) }) {
+                            TrackArtwork(track.id, track.album, Modifier.fillMaxWidth().aspectRatio(1f), cornerRadius = 18.dp, sizePx = 360)
+                            Text(track.title, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                            Text(displayArtist(track.artist), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    } else {
+                        TrackRow(track, actions, onClick = { actions.play(list, index) })
+                    }
                 }
             }
             LibraryTab.Albums -> albums?.let { list ->
@@ -174,6 +236,16 @@ fun LibraryScreen(
             }
             LibraryTab.Artists -> artists?.let { list ->
                 items(list, key = { it.name }) { artist ->
+                  if (asGrid) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { onOpenCollection(CollectionKind.ARTIST, artist.name) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        TrackArtwork(artist.artTrackId, artist.name, Modifier.fillMaxWidth(0.8f).aspectRatio(1f), cornerRadius = 100.dp, sizePx = 320)
+                        Text(displayArtist(artist.name), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                        Text(quantityString(R.plurals.songs_count, artist.trackCount), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                  } else {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onOpenCollection(CollectionKind.ARTIST, artist.name) }.padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -187,6 +259,7 @@ fun LibraryScreen(
                             )
                         }
                     }
+                  }
                 }
             }
             LibraryTab.Folders -> folders?.let { list ->
@@ -235,7 +308,7 @@ private fun TabTile(icon: ImageVector, label: String, count: Int?, selected: Boo
 }
 
 @Composable
-private fun SortMenu(current: SongSort, onSelect: (SongSort) -> Unit) {
+private fun SortMenu(current: SongSort, descending: Boolean, onToggleOrder: () -> Unit, onSelect: (SongSort) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Row(
@@ -253,6 +326,8 @@ private fun SortMenu(current: SongSort, onSelect: (SongSort) -> Unit) {
                                 SongSort.Title -> R.string.sort_title
                                 SongSort.Artist -> R.string.sort_artist
                                 SongSort.DateAdded -> R.string.sort_recent
+                                SongSort.Album -> R.string.sort_album
+                                SongSort.Duration -> R.string.sort_duration
                             }),
                             color = if (option == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         )
@@ -260,6 +335,10 @@ private fun SortMenu(current: SongSort, onSelect: (SongSort) -> Unit) {
                     onClick = { open = false; onSelect(option) },
                 )
             }
+            DropdownMenuItem(
+                text = { Text(stringResource(if (descending) R.string.sort_order_desc else R.string.sort_order_asc), color = MaterialTheme.colorScheme.onSurface) },
+                onClick = { open = false; onToggleOrder() },
+            )
         }
     }
 }

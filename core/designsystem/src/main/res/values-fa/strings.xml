@@ -43,6 +43,18 @@
     <string name="sort_title">عنوان</string>
     <string name="sort_artist">هنرمند</string>
     <string name="sort_recent">تازه‌ترین</string>
+    <string name="sort_album">آلبوم</string>
+    <string name="sort_duration">مدت</string>
+    <string name="sort_order_asc">ترتیب: صعودی (برای معکوس‌کردن لمس کن)</string>
+    <string name="sort_order_desc">ترتیب: نزولی (برای معکوس‌کردن لمس کن)</string>
+    <string name="view_grid">نمایش شبکه‌ای</string>
+    <string name="view_list">نمایش فهرستی</string>
+    <string name="library_filter_hint">فیلتر آهنگ، هنرمند یا آلبوم</string>
+    <string name="library_filter_empty">آهنگی با این فیلتر پیدا نشد.</string>
+    <string name="filter_all">همه</string>
+    <string name="filter_short">زیر ۳ دقیقه</string>
+    <string name="filter_medium">۳ تا ۶ دقیقه</string>
+    <string name="filter_long">بالای ۶ دقیقه</string>
     <string name="all_songs">تمام آهنگ‌ها</string>
 
     <plurals name="songs_count">
@@ -206,6 +218,10 @@
     <string name="fx_bass">تقویت باس</string>
     <string name="fx_virtualizer">فضاسازی صدا</string>
     <string name="fx_reset">بازنشانی</string>
+    <string name="fx_my_presets">پریست‌های من</string>
+    <string name="fx_save_preset">ذخیره به‌عنوان پریست</string>
+    <string name="fx_preset_name">نام پریست</string>
+    <string name="fx_delete_preset">حذف پریست</string>
     <string name="fx_note">بهره‌های بالا ممکن است اعوجاج ایجاد کنند؛ اگر صدای خش‌دار شنیدی باند را پایین بیاور. اکولایزر پارامتریک از طریق API افکت اندروید در دسترس نیست.</string>
     <string name="smart_title">فهرست‌های هوشمند</string>
     <string name="smart_new">فهرست هوشمند جدید</string>

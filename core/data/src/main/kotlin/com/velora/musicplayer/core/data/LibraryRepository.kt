@@ -49,7 +49,15 @@ class LibraryRepository(
         SongSort.Title -> dao.observeByTitle()
         SongSort.Artist -> dao.observeByArtist()
         SongSort.DateAdded -> dao.observeByDateAdded()
-    }.map { rows -> rows.map { it.toTrack() } }.flowOn(Dispatchers.Default)
+        SongSort.Album, SongSort.Duration -> dao.observeByTitle()
+    }.map { rows ->
+        val tracks = rows.map { it.toTrack() }
+        when (sort) {
+            SongSort.Album -> tracks.sortedWith(compareBy({ it.album.lowercase() }, { it.trackNumber }))
+            SongSort.Duration -> tracks.sortedBy { it.durationMs }
+            else -> tracks
+        }
+    }.flowOn(Dispatchers.Default)
 
     fun observeRecentlyAdded(limit: Int): Flow<List<Track>> =
         dao.observeRecentlyAdded(limit).map { rows -> rows.map { it.toTrack() } }

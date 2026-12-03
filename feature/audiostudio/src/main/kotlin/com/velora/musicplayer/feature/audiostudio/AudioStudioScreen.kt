@@ -1,5 +1,17 @@
 package com.velora.musicplayer.feature.audiostudio
 
+import com.velora.musicplayer.core.playback.CustomPreset
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -40,7 +52,16 @@ import java.util.Locale
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AudioStudioScreen(hub: AudioEffectsHub, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun AudioStudioScreen(
+    hub: AudioEffectsHub,
+    customPresets: List<CustomPreset>,
+    onSavePreset: (CustomPreset) -> Unit,
+    onDeletePreset: (CustomPreset) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var naming by remember { mutableStateOf(false) }
+    var presetName by remember { mutableStateOf("") }
     val caps by hub.capabilities.collectAsStateWithLifecycle()
     val settings by hub.settings.collectAsStateWithLifecycle()
     val available = caps.equalizer || caps.bassBoost || caps.virtualizer
@@ -66,6 +87,24 @@ fun AudioStudioScreen(hub: AudioEffectsHub, onBack: () -> Unit, modifier: Modifi
                 }
             }
         }
+        if (customPresets.isNotEmpty()) {
+            Text(stringResource(R.string.fx_my_presets), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                customPresets.forEach { cp ->
+                    InputChip(
+                        selected = false,
+                        onClick = { hub.applyCustom(cp) },
+                        label = { Text(cp.name) },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Rounded.Close, stringResource(R.string.fx_delete_preset),
+                                modifier = Modifier.size(18.dp).clickable { onDeletePreset(cp) },
+                            )
+                        },
+                    )
+                }
+            }
+        }
         if (caps.equalizer && caps.bandCentersHz.isNotEmpty()) {
             Text(stringResource(R.string.fx_bands, caps.bandCentersHz.size), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
             caps.bandCentersHz.forEachIndexed { i, hz ->
@@ -85,7 +124,27 @@ fun AudioStudioScreen(hub: AudioEffectsHub, onBack: () -> Unit, modifier: Modifi
         }
         if (caps.bassBoost) StrengthRow(stringResource(R.string.fx_bass), settings.bassStrength, settings.enabled, hub::setBass)
         if (caps.virtualizer) StrengthRow(stringResource(R.string.fx_virtualizer), settings.virtualizerStrength, settings.enabled, hub::setVirtualizer)
-        OutlinedButton(onClick = hub::reset, enabled = settings.enabled) { Text(stringResource(R.string.fx_reset)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = hub::reset, enabled = settings.enabled) { Text(stringResource(R.string.fx_reset)) }
+            OutlinedButton(onClick = { presetName = ""; naming = true }, enabled = settings.enabled) { Text(stringResource(R.string.fx_save_preset)) }
+        }
+        if (naming) AlertDialog(
+            onDismissRequest = { naming = false },
+            title = { Text(stringResource(R.string.fx_save_preset)) },
+            text = {
+                OutlinedTextField(
+                    value = presetName, onValueChange = { presetName = it.take(24) }, singleLine = true,
+                    label = { Text(stringResource(R.string.fx_preset_name)) },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = presetName.isNotBlank(),
+                    onClick = { onSavePreset(hub.snapshot(presetName)); naming = false },
+                ) { Text(stringResource(R.string.fx_save_preset)) }
+            },
+            dismissButton = { TextButton(onClick = { naming = false }) { Text(stringResource(R.string.dialog_cancel)) } },
+        )
         Text(stringResource(R.string.fx_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }

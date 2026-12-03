@@ -360,7 +360,26 @@ private fun VeloraNavHost(container: AppContainer) {
                 LyricsScreen(container.player, container.lyrics, container.lyricsGenerator, onBack = { navController.popBackStack() }, modifier = screenModifier)
             }
             composable(Routes.AUDIO_STUDIO) {
-                AudioStudioScreen(AudioEffectsHub, onBack = { navController.popBackStack() }, modifier = screenModifier)
+                val presetScope = androidx.compose.runtime.rememberCoroutineScope()
+                val rawPresets by container.settings.customPresets.collectAsStateWithLifecycle(initialValue = null)
+                val presets = remember(rawPresets) { com.velora.musicplayer.core.playback.CustomPreset.parseAll(rawPresets) }
+                AudioStudioScreen(
+                    AudioEffectsHub,
+                    customPresets = presets,
+                    onSavePreset = { p ->
+                        presetScope.launch {
+                            val next = presets.filterNot { it.name.equals(p.name, true) } + p
+                            container.settings.saveCustomPresets(com.velora.musicplayer.core.playback.CustomPreset.serializeAll(next))
+                        }
+                    },
+                    onDeletePreset = { p ->
+                        presetScope.launch {
+                            container.settings.saveCustomPresets(com.velora.musicplayer.core.playback.CustomPreset.serializeAll(presets.filterNot { it == p }))
+                        }
+                    },
+                    onBack = { navController.popBackStack() },
+                    modifier = screenModifier,
+                )
             }
             composable(Routes.DNA) {
                 val dnaScope = androidx.compose.runtime.rememberCoroutineScope()
