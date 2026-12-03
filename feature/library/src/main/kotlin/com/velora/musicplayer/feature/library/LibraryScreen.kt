@@ -1,5 +1,6 @@
 package com.velora.musicplayer.feature.library
 
+import com.velora.musicplayer.core.designsystem.glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -194,7 +195,7 @@ fun LibraryScreen(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { onOpenCollection(CollectionKind.FOLDER, folder.path) }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(48.dp).glass(CircleShape), contentAlignment = Alignment.Center) {
                             Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.primary)
                         }
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

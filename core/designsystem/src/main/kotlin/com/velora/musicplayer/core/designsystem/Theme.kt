@@ -7,31 +7,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object VeloraPalette {
-    val Night = Color(0xFF0B0B10)
-    val Panel = Color(0xFF171720)
-    val Panel2 = Color(0xFF20202B)
-    val Panel3 = Color(0xFF2A2A37)
-    val Gold = Color(0xFFE0BD70)
-    val Lilac = Color(0xFFB7A2E8)
+    val Night = Color(0xFF07060D)
+    val Panel = Color(0xFF14111F)
+    val Panel2 = Color(0xFF1C1830)
+    val Panel3 = Color(0xFF262040)
+    val Gold = Color(0xFFE8C468)
+    val Lilac = Color(0xFFB8A0FF)
     val Muted = Color(0xFFAAA7B5)
     val Ivory = Color(0xFFF7F5FA)
+    val Purple = Color(0xFF8B5CF6)
 }
 
 private val DarkColors = darkColorScheme(
     primary = VeloraPalette.Gold,
     onPrimary = VeloraPalette.Night,
-    primaryContainer = Color(0xFF3A3020),
+    primaryContainer = Color(0x33E8C468),
     onPrimaryContainer = VeloraPalette.Gold,
     secondary = VeloraPalette.Lilac,
     onSecondary = VeloraPalette.Night,
     background = VeloraPalette.Night,
     onBackground = VeloraPalette.Ivory,
-    surface = VeloraPalette.Panel,
+    // surface / surfaceVariant are translucent glass tints (drawn over the aurora background);
+    // the surfaceContainer* roles stay opaque for dialogs, menus and sheets.
+    surface = Color(0x1AFFFFFF),
     onSurface = VeloraPalette.Ivory,
-    surfaceVariant = VeloraPalette.Panel2,
+    surfaceVariant = Color(0x29FFFFFF),
     onSurfaceVariant = VeloraPalette.Muted,
-    outline = Color(0xFF3A3947),
-    outlineVariant = Color(0xFF2A2A37),
+    outline = Color(0x40FFFFFF),
+    outlineVariant = Color(0x26FFFFFF),
     error = Color(0xFFFF8A80),
     surfaceContainerLowest = VeloraPalette.Night,
     surfaceContainerLow = VeloraPalette.Panel,

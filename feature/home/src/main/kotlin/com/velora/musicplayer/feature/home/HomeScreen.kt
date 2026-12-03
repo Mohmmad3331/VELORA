@@ -1,5 +1,6 @@
 package com.velora.musicplayer.feature.home
 
+import com.velora.musicplayer.core.designsystem.glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -110,8 +111,7 @@ fun HomeScreen(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.surface)
+                        .glass(RoundedCornerShape(18.dp))
                         .clickable(onClick = onOpenSearch)
                         .padding(15.dp),
                     verticalAlignment = Alignment.CenterVertically,

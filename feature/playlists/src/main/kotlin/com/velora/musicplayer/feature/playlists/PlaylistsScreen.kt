@@ -1,5 +1,6 @@
 package com.velora.musicplayer.feature.playlists
 
+import com.velora.musicplayer.core.designsystem.glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -109,7 +110,7 @@ fun PlaylistsScreen(
         items(smartLists, key = { "smart-" + it.id }) { sp ->
             var menuOpen by remember { mutableStateOf(false) }
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface).clickable { onOpenSmart(sp.id) }.padding(14.dp),
+                Modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp)).clickable { onOpenSmart(sp.id) }.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
@@ -148,7 +149,7 @@ fun PlaylistsScreen(
         items(list.orEmpty(), key = { it.id }) { playlist ->
             var menuOpen by remember { mutableStateOf(false) }
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface)
+                Modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp))
                     .clickable { onOpenPlaylist(playlist.id) }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -217,7 +218,7 @@ fun PlaylistsScreen(
 @Composable
 private fun CollectionCard(icon: ImageVector, title: String, subtitle: String?, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {

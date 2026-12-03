@@ -53,7 +53,12 @@ import androidx.navigation.navArgument
 import android.net.Uri
 import android.widget.Toast
 import com.velora.musicplayer.core.common.ThemeMode
+import com.velora.musicplayer.core.designsystem.AuroraBackground
 import com.velora.musicplayer.core.designsystem.LocalArtworkSource
+import com.velora.musicplayer.core.designsystem.LocalGlassBackdrop
+import com.velora.musicplayer.core.designsystem.glass
+import com.velora.musicplayer.core.designsystem.glassSource
+import com.velora.musicplayer.core.designsystem.rememberGlassBackdrop
 import com.velora.musicplayer.core.designsystem.R
 import com.velora.musicplayer.core.designsystem.VeloraTheme
 import com.velora.musicplayer.core.media.MediaPermissions
@@ -83,6 +88,8 @@ import com.velora.musicplayer.core.playback.AudioEffectsHub
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import kotlinx.coroutines.launch
@@ -129,7 +136,14 @@ fun VeloraRoot(container: AppContainer) {
     }
     VeloraTheme(darkTheme = dark) {
         CompositionLocalProvider(LocalArtworkSource provides container.artwork) {
-            VeloraNavHost(container)
+            val backdrop = rememberGlassBackdrop()
+            CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                    // Animated aurora = the picture every glass surface blurs.
+                    AuroraBackground(Modifier.fillMaxSize().glassSource(backdrop), dark = dark)
+                    VeloraNavHost(container)
+                }
+            }
         }
     }
 }
@@ -205,7 +219,7 @@ private fun VeloraNavHost(container: AppContainer) {
     if (!done) {
         val obScope = androidx.compose.runtime.rememberCoroutineScope()
         val theme by container.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.Dark)
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             OnboardingScreen(
                 permissionGranted = granted,
                 onRequestPermission = { requestAudio() },
@@ -220,11 +234,14 @@ private fun VeloraNavHost(container: AppContainer) {
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         bottomBar = {
             if (showBars) Column {
                 MiniPlayer(container.player, onOpen = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true } })
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                NavigationBar(
+                    containerColor = Color.Transparent,
+                    modifier = Modifier.glass(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), blur = 30.dp),
+                ) {
                     Tabs.forEach { tab ->
                         NavigationBarItem(
                             selected = selectedTab == tab.route,
@@ -234,7 +251,7 @@ private fun VeloraNavHost(container: AppContainer) {
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             ),

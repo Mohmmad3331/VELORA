@@ -48,11 +48,6 @@ private fun pickAccent(bitmap: Bitmap, dark: Boolean): Color? {
 /** Readable content colour for text/icons drawn on [accent]. */
 fun onAccent(accent: Color): Color = if (accent.luminance() > 0.45f) Color(0xFF14110A) else Color.White
 
-/** Frosted-glass panel: translucent fill with a hairline light border. */
-fun Modifier.glassPanel(radius: Dp = 28.dp): Modifier {
-    val shape = RoundedCornerShape(radius)
-    return this
-        .clip(shape)
-        .background(Color.White.copy(alpha = 0.08f), shape)
-        .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
-}
+/** Frosted-glass panel (real backdrop blur when a [LocalGlassBackdrop] is provided). */
+@Composable
+fun Modifier.glassPanel(radius: Dp = 28.dp): Modifier = glass(RoundedCornerShape(radius))

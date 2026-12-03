@@ -1,5 +1,6 @@
 package com.velora.musicplayer.feature.lyrics
 
+import com.velora.musicplayer.core.designsystem.glass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -97,7 +98,7 @@ fun GenerationStatus(generator: LyricsGenerator, trackId: Long, modifier: Modifi
     val state by generator.state.collectAsStateWithLifecycle()
     if (state.trackId != trackId || state.phase == GenPhase.Idle || state.phase == GenPhase.Downloading) return
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(14.dp),
+        modifier.fillMaxWidth().glass(RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         when (state.phase) {

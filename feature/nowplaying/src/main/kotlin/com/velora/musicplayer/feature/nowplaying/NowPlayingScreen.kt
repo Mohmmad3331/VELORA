@@ -1,5 +1,7 @@
 package com.velora.musicplayer.feature.nowplaying
 
+import com.velora.musicplayer.core.designsystem.glass
+import com.velora.musicplayer.core.designsystem.glassSource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -105,22 +107,30 @@ fun NowPlayingScreen(
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes,
     ) {
-        Box(modifier.fillMaxSize()) {
-            if (trackId != null && android.os.Build.VERSION.SDK_INT >= 31) {
-                TrackArtwork(
-                    trackId, current.album,
-                    Modifier.fillMaxSize().blur(70.dp).alpha(0.5f),
-                    cornerRadius = 0.dp, sizePx = 256,
-                )
+        val npBackdrop = com.velora.musicplayer.core.designsystem.rememberGlassBackdrop()
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.velora.musicplayer.core.designsystem.LocalGlassBackdrop provides npBackdrop,
+        ) {
+            Box(modifier.fillMaxSize()) {
+                // Everything inside this Box is what the glass panels blur.
+                Box(Modifier.fillMaxSize().glassSource(npBackdrop).background(base.background)) {
+                    if (trackId != null && android.os.Build.VERSION.SDK_INT >= 31) {
+                        TrackArtwork(
+                            trackId, current.album,
+                            Modifier.fillMaxSize().blur(70.dp).alpha(0.6f),
+                            cornerRadius = 0.dp, sizePx = 256,
+                        )
+                    }
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                listOf(accent.copy(alpha = 0.28f), base.background.copy(alpha = 0.60f), base.background.copy(alpha = 0.90f)),
+                            ),
+                        ),
+                    )
+                }
+                NowPlayingBody(actions, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize())
             }
-            Box(
-                Modifier.fillMaxSize().background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
-                        listOf(accent.copy(alpha = 0.28f), base.background.copy(alpha = 0.72f), base.background.copy(alpha = 0.94f)),
-                    ),
-                ),
-            )
-            NowPlayingBody(actions, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize())
         }
     }
 }
@@ -280,7 +290,7 @@ private fun SeekBar(player: PlayerController, durationMs: Long) {
 @Composable
 private fun RoundButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick),
+        Modifier.size(40.dp).glass(CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, description, tint = MaterialTheme.colorScheme.primary) }
 }

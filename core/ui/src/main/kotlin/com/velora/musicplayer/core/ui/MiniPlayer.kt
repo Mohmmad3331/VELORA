@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.velora.musicplayer.core.designsystem.R
 import com.velora.musicplayer.core.designsystem.TrackArtwork
 import com.velora.musicplayer.core.designsystem.displayArtist
+import com.velora.musicplayer.core.designsystem.glass
 import com.velora.musicplayer.core.playback.PlayerController
 
 /** Persistent mini player. Renders nothing while the queue is empty. */
@@ -51,8 +52,7 @@ fun MiniPlayer(player: PlayerController, onOpen: () -> Unit, modifier: Modifier 
         modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .glass(RoundedCornerShape(22.dp))
             .clickable(onClick = onOpen)
     ) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -81,7 +81,7 @@ fun MiniPlayer(player: PlayerController, onOpen: () -> Unit, modifier: Modifier 
             progress = { progress },
             modifier = Modifier.fillMaxWidth().height(2.dp),
             color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            trackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f),
         )
     }
 }
