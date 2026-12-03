@@ -357,4 +357,17 @@
     <string name="drawer_section_listen">گوش دادن</string>
     <string name="drawer_section_library">کتابخانه</string>
     <string name="drawer_section_app">برنامه</string>
+    <string name="settings_style">سبک رابط</string>
+    <string name="style_glass">گلس</string>
+    <string name="style_liquid">لیکویید</string>
+    <string name="style_pixel">پیکسلی</string>
+    <string name="style_neon">نئونی</string>
+    <string name="style_classic">کلاسیک ۱۹۰۰</string>
+    <string name="style_art">هنری</string>
+    <string name="style_glass_desc">شیشه‌ی مات و یخ‌زده روی شفق آرام.</string>
+    <string name="style_liquid_desc">قطره‌های براق و کاملاً گرد روی آبِ در حرکت.</string>
+    <string name="style_pixel_desc">بلوک‌های ۸ بیتی، لبه‌های تیز و آسمان پیکسلی.</string>
+    <string name="style_neon_desc">پنل‌های تیره با لوله‌های نئونی روی شبکه‌ی سینت‌ویو.</string>
+    <string name="style_classic_desc">کاغذ کاهی، جوهر و قاب‌های دوخطی مثل چاپ ۱۹۰۰.</string>
+    <string name="style_art_desc">لکه‌های آبرنگ، بافت کاغذ و لبه‌های دست‌کشیده.</string>
 </resources>

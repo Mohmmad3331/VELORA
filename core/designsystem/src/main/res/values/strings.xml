@@ -361,4 +361,17 @@
     <string name="drawer_section_listen">Listen</string>
     <string name="drawer_section_library">Library</string>
     <string name="drawer_section_app">App</string>
+    <string name="settings_style">Interface style</string>
+    <string name="style_glass">Glass</string>
+    <string name="style_liquid">Liquid</string>
+    <string name="style_pixel">Pixel</string>
+    <string name="style_neon">Neon</string>
+    <string name="style_classic">Classic 1900</string>
+    <string name="style_art">Artistic</string>
+    <string name="style_glass_desc">Frosted, matte glass over a calm aurora.</string>
+    <string name="style_liquid_desc">Extra-round, glossy drops floating on moving water.</string>
+    <string name="style_pixel_desc">8-bit blocks, hard edges and a dithered pixel sky.</string>
+    <string name="style_neon_desc">Dark panels with glowing tubes over a synthwave grid.</string>
+    <string name="style_classic_desc">Parchment, ink and double-ruled frames like a 1900 print.</string>
+    <string name="style_art_desc">Watercolour washes, paper grain and hand-drawn edges.</string>
 </resources>

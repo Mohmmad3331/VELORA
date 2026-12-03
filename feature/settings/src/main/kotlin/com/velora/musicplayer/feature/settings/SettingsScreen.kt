@@ -222,6 +222,20 @@ fun SettingsScreen(
             }
             Text(stringResource(accentLabel(accent)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            val uiStyle by viewModel.uiStyle.collectAsStateWithLifecycle()
+            Text(stringResource(R.string.settings_style), color = MaterialTheme.colorScheme.onSurface)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                com.velora.musicplayer.core.common.UiStyle.entries.forEach { option ->
+                    FilterChip(
+                        selected = uiStyle == option,
+                        onClick = { viewModel.setUiStyle(option) },
+                        label = { Text(stringResource(styleLabel(option))) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
+                    )
+                }
+            }
+            Text(stringResource(styleDesc(uiStyle)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(stringResource(R.string.settings_language), color = MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("fa" to R.string.lang_fa, "en" to R.string.lang_en).forEach { (tag, label) ->
@@ -395,4 +409,22 @@ private fun accentLabel(accent: AccentTheme): Int = when (accent) {
     AccentTheme.Mint -> R.string.accent_mint
     AccentTheme.Indigo -> R.string.accent_indigo
     AccentTheme.Silver -> R.string.accent_silver
+}
+
+private fun styleLabel(s: com.velora.musicplayer.core.common.UiStyle): Int = when (s) {
+    com.velora.musicplayer.core.common.UiStyle.Glass -> R.string.style_glass
+    com.velora.musicplayer.core.common.UiStyle.Liquid -> R.string.style_liquid
+    com.velora.musicplayer.core.common.UiStyle.Pixel -> R.string.style_pixel
+    com.velora.musicplayer.core.common.UiStyle.Neon -> R.string.style_neon
+    com.velora.musicplayer.core.common.UiStyle.Classic -> R.string.style_classic
+    com.velora.musicplayer.core.common.UiStyle.Art -> R.string.style_art
+}
+
+private fun styleDesc(s: com.velora.musicplayer.core.common.UiStyle): Int = when (s) {
+    com.velora.musicplayer.core.common.UiStyle.Glass -> R.string.style_glass_desc
+    com.velora.musicplayer.core.common.UiStyle.Liquid -> R.string.style_liquid_desc
+    com.velora.musicplayer.core.common.UiStyle.Pixel -> R.string.style_pixel_desc
+    com.velora.musicplayer.core.common.UiStyle.Neon -> R.string.style_neon_desc
+    com.velora.musicplayer.core.common.UiStyle.Classic -> R.string.style_classic_desc
+    com.velora.musicplayer.core.common.UiStyle.Art -> R.string.style_art_desc
 }

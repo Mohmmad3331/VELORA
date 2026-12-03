@@ -112,3 +112,12 @@ sealed interface ScanState {
 interface ArtworkSource {
     suspend fun load(trackId: Long, sizePx: Int): Bitmap?
 }
+
+/** Whole-app visual language (Settings > Appearance). Accent colours apply on top of every style. */
+enum class UiStyle(val key: String) {
+    Glass("glass"), Liquid("liquid"), Pixel("pixel"), Neon("neon"), Classic("classic1900"), Art("art");
+
+    companion object {
+        fun fromKey(key: String?): UiStyle = entries.firstOrNull { it.key == key } ?: Glass
+    }
+}

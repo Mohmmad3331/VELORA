@@ -44,6 +44,8 @@ class SettingsViewModel(
     suspend fun applyBackup(data: BackupData): RestoreResult = backup.apply(data)
 
     val themeMode: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.Dark)
+    val uiStyle: StateFlow<com.velora.musicplayer.core.common.UiStyle> = settings.uiStyle.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.velora.musicplayer.core.common.UiStyle.Glass)
+    fun setUiStyle(style: com.velora.musicplayer.core.common.UiStyle) { viewModelScope.launch { settings.setUiStyle(style) } }
     val accentTheme: StateFlow<AccentTheme> = settings.accentTheme.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccentTheme.Gold)
     val collectStats: StateFlow<Boolean> = settings.collectStats.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
     val lastScan: StateFlow<LastScan?> = settings.lastScan.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

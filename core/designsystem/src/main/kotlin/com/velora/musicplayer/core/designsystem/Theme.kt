@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.velora.musicplayer.core.common.AccentTheme
+import com.velora.musicplayer.core.common.UiStyle
 import androidx.compose.ui.graphics.Color
 
 object VeloraPalette {
@@ -72,11 +73,53 @@ private fun lightColors(a: AccentTheme) = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE5E2EC),
 )
 
+/** Classic 1900: always a paper scheme (dark ink on parchment), whatever the dark/light setting. */
+private fun paperColors(a: AccentTheme): androidx.compose.material3.ColorScheme {
+    val ink = Color(0xFF2B2118)
+    val primary = androidx.compose.ui.graphics.lerp(Color(a.lightPrimary), ink, 0.45f)
+    return lightColorScheme(
+        primary = primary, onPrimary = Color(0xFFF7EFD9),
+        primaryContainer = primary.copy(alpha = 0.18f), onPrimaryContainer = primary,
+        secondary = primary.copy(alpha = 0.8f), onSecondary = Color(0xFFF7EFD9),
+        background = Color(0xFFE9DCBC), onBackground = ink,
+        surface = Color(0x33FFFFFF), onSurface = ink,
+        surfaceVariant = Color(0x40FFFFFF), onSurfaceVariant = Color(0xFF6B5A44),
+        outline = Color(0xFF8A7658), outlineVariant = Color(0x558A7658),
+        error = Color(0xFF8B1A1A),
+        surfaceContainerLowest = Color(0xFFF7EFD9), surfaceContainerLow = Color(0xFFF2E8CF),
+        surfaceContainer = Color(0xFFF2E8CF), surfaceContainerHigh = Color(0xFFEBDFC2), surfaceContainerHighest = Color(0xFFE3D5B2),
+    )
+}
+
+/** Pixel / Neon: dark scheme with their own near-black backgrounds. */
+private fun styledDark(a: AccentTheme, style: UiStyle): androidx.compose.material3.ColorScheme {
+    val bg = if (style == UiStyle.Neon) Color(0xFF05030A) else Color(0xFF0A0E1C)
+    val panel = if (style == UiStyle.Neon) Color(0xFF0D0818) else Color(0xFF141A33)
+    return darkColors(a).copy(
+        background = bg,
+        surfaceContainerLowest = bg, surfaceContainerLow = panel, surfaceContainer = panel,
+        surfaceContainerHigh = androidx.compose.ui.graphics.lerp(panel, Color.White, 0.05f),
+        surfaceContainerHighest = androidx.compose.ui.graphics.lerp(panel, Color.White, 0.09f),
+    )
+}
+
 @Composable
-fun VeloraTheme(darkTheme: Boolean = true, accent: AccentTheme = AccentTheme.Gold, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalAccent provides accent) {
+fun VeloraTheme(
+    darkTheme: Boolean = true,
+    accent: AccentTheme = AccentTheme.Gold,
+    style: UiStyle = UiStyle.Glass,
+    content: @Composable () -> Unit,
+) {
+    val scheme = when (style) {
+        UiStyle.Classic -> paperColors(accent)
+        UiStyle.Pixel, UiStyle.Neon -> styledDark(accent, style)
+        else -> if (darkTheme) darkColors(accent) else lightColors(accent)
+    }
+    CompositionLocalProvider(LocalAccent provides accent, LocalUiStyle provides style) {
         MaterialTheme(
-            colorScheme = if (darkTheme) darkColors(accent) else lightColors(accent),
+            colorScheme = scheme,
+            typography = typographyFor(style),
+            shapes = shapesFor(style),
             content = content,
         )
     }

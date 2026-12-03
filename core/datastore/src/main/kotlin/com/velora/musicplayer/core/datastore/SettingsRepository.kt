@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.velora.musicplayer.core.common.AccentTheme
+import com.velora.musicplayer.core.common.UiStyle
 import com.velora.musicplayer.core.common.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -43,6 +44,7 @@ class SettingsRepository(context: Context) {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val EFFECTS = stringPreferencesKey("audio_effects")
         val CUSTOM_PRESETS = stringPreferencesKey("custom_presets")
+        val UI_STYLE = stringPreferencesKey("ui_style")
         val LYRICS_ONLINE = booleanPreferencesKey("lyrics_online")
         val ASR_KEY = stringPreferencesKey("asr_api_key_enc")
         val ASR_BASE = stringPreferencesKey("asr_base_url")
@@ -50,6 +52,8 @@ class SettingsRepository(context: Context) {
     }
 
     val themeMode: Flow<ThemeMode> = store.data.map { ThemeMode.fromKey(it[Keys.THEME]) }
+    val uiStyle: Flow<UiStyle> = store.data.map { UiStyle.fromKey(it[Keys.UI_STYLE]) }
+    suspend fun setUiStyle(style: UiStyle) = store.edit { it[Keys.UI_STYLE] = style.key }
     val accentTheme: Flow<AccentTheme> = store.data.map { AccentTheme.fromKey(it[Keys.ACCENT]) }
     /** Auto-search of lyrics on LRCLIB (only title/artist/album text is sent). On by default. */
     val lyricsOnline: Flow<Boolean> = store.data.map { it[Keys.LYRICS_ONLINE] ?: true }

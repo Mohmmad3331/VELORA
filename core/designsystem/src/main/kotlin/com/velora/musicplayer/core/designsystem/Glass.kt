@@ -96,11 +96,12 @@ private val Vibrancy: ColorFilter = ColorFilter.colorMatrix(ColorMatrix().apply 
  * Falls back to a translucent tint when no backdrop is provided or blur is unsupported.
  */
 @Composable
-fun Modifier.glass(
+internal fun Modifier.frostedGlass(
     shape: Shape = RoundedCornerShape(24.dp),
     blur: Dp = 26.dp,
     tint: Color = Color.Unspecified,
     borderAlpha: Float = 1f,
+    liquid: Boolean = false,
 ): Modifier {
     val backdrop = LocalGlassBackdrop.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -159,6 +160,22 @@ fun Modifier.glass(
                         endY = size.height,
                     ),
                 )
+                if (liquid) {
+                    // Wet highlight: a bright bead of light in the top-left and a faint reflection at the bottom.
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(Color.White.copy(alpha = if (dark) 0.22f else 0.5f), Color.Transparent),
+                            center = Offset(size.width * 0.22f, size.height * 0.12f),
+                            radius = size.maxDimension * 0.55f,
+                        ),
+                    )
+                    drawRect(
+                        Brush.verticalGradient(
+                            0.7f to Color.Transparent,
+                            1f to Color.White.copy(alpha = if (dark) 0.10f else 0.25f),
+                        ),
+                    )
+                }
                 // Specular rim: bright top-left, faint bottom-right, a hint of gold at the far corner.
                 drawOutline(
                     outline,
@@ -184,7 +201,7 @@ fun Modifier.glass(
  * recomposition.
  */
 @Composable
-fun AuroraBackground(modifier: Modifier = Modifier, dark: Boolean = true, accent: com.velora.musicplayer.core.common.AccentTheme = com.velora.musicplayer.core.common.AccentTheme.Gold) {
+internal fun GlassAurora(modifier: Modifier = Modifier, dark: Boolean = true, accent: com.velora.musicplayer.core.common.AccentTheme = com.velora.musicplayer.core.common.AccentTheme.Gold, waves: Boolean = false) {
     val t = rememberInfiniteTransition(label = "liquid")
     val spin = t.animateFloat(0f, 1f, infiniteRepeatable(tween(120_000, easing = LinearEasing), RepeatMode.Restart), label = "spin")
     val counter = t.animateFloat(0f, 1f, infiniteRepeatable(tween(75_000, easing = LinearEasing), RepeatMode.Restart), label = "counter")
@@ -247,6 +264,25 @@ fun AuroraBackground(modifier: Modifier = Modifier, dark: Boolean = true, accent
                     Brush.radialGradient(listOf(tints[i + 1].copy(alpha = 0.30f * strength), Color.Transparent), center = c, radius = r),
                     radius = r, center = c,
                 )
+            }
+
+            if (waves) {
+                // water surface: three slow sine bands drifting sideways
+                for (k in 0 until 3) {
+                    val yBase = h * (0.55f + 0.17f * k)
+                    val amp = h * (0.018f + 0.006f * k)
+                    val phase = (spin.value * 6f * (k + 1) + k * 0.33f) * tau
+                    val path = androidx.compose.ui.graphics.Path()
+                    path.moveTo(0f, h)
+                    var x = 0f
+                    while (x <= w + 12f) {
+                        path.lineTo(x, yBase + sin(x / w * tau * (1.4f + 0.5f * k) + phase) * amp)
+                        x += 12f
+                    }
+                    path.lineTo(w, h)
+                    path.close()
+                    drawPath(path, Brush.verticalGradient(listOf(tints[k].copy(alpha = 0.16f * strength), Color.Transparent), startY = yBase - amp, endY = h))
+                }
             }
 
             // two ripples spreading from the middle

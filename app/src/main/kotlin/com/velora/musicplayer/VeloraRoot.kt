@@ -131,7 +131,8 @@ private val Tabs = listOf(
 fun VeloraRoot(container: AppContainer) {
     val themeMode by container.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.Dark)
     val accent by container.settings.accentTheme.collectAsStateWithLifecycle(initialValue = AccentTheme.Gold)
-    val dark = when (themeMode) {
+    val uiStyle by container.settings.uiStyle.collectAsStateWithLifecycle(initialValue = com.velora.musicplayer.core.common.UiStyle.Glass)
+    val dark = if (uiStyle == com.velora.musicplayer.core.common.UiStyle.Classic) false else if (uiStyle == com.velora.musicplayer.core.common.UiStyle.Pixel || uiStyle == com.velora.musicplayer.core.common.UiStyle.Neon) true else when (themeMode) {
         ThemeMode.Dark -> true
         ThemeMode.Light -> false
         ThemeMode.System -> isSystemInDarkTheme()
@@ -143,13 +144,13 @@ fun VeloraRoot(container: AppContainer) {
         activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
         onDispose {}
     }
-    VeloraTheme(darkTheme = dark, accent = accent) {
+    VeloraTheme(darkTheme = dark, accent = accent, style = uiStyle) {
         CompositionLocalProvider(LocalArtworkSource provides container.artwork) {
             val backdrop = rememberGlassBackdrop()
             CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                     // Animated aurora = the picture every glass surface blurs.
-                    AuroraBackground(Modifier.fillMaxSize().glassSource(backdrop), dark = dark, accent = accent)
+                    AuroraBackground(Modifier.fillMaxSize().glassSource(backdrop), dark = dark, accent = accent, style = uiStyle)
                     VeloraNavHost(container)
                 }
             }
