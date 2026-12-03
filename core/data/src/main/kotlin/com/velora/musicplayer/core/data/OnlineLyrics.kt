@@ -133,13 +133,12 @@ class OnlineLyricsService(
         if (!settings.lyricsOnline.first()) return
         val haveLocal = database.lyricsDao().allTrackIds().toHashSet()
         val seen = HashSet<String>()
-        val pending = trackDao.getAll()
-            .asSequence()
-            .filter { it.id !in haveLocal }
-            .map { it.toSongInfo() }
-            .filter { seen.add(repo.keyOf(it)) }
-            .filter { !repo.isResolved(it) }
-            .toList()
+        val pending = ArrayList<SongInfo>()
+        for (t in trackDao.getAll()) {
+            if (t.id in haveLocal) continue
+            val info = t.toSongInfo()
+            if (seen.add(repo.keyOf(info)) && !repo.isResolved(info)) pending += info
+        }
         var done = 0
         var found = 0
         _progress.value = LyricsScanProgress(running = true, total = pending.size)
