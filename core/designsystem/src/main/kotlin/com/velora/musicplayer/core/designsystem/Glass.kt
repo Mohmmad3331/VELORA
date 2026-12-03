@@ -27,7 +27,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawOutline
@@ -115,51 +118,61 @@ fun Modifier.glass(
             val h = size.height.roundToInt()
             if (w <= 0 || h <= 0) return@drawBehind
 
-            if (canBlur && backdrop != null) {
-                val r = blur.toPx()
-                layer.clip = true
-                layer.renderEffect = BlurEffect(r, r, TileMode.Clamp)
-                layer.colorFilter = Vibrancy
-                val dx = backdrop.origin.x - origin.x
-                val dy = backdrop.origin.y - origin.y
-                layer.record(this, layoutDirection, IntSize(w, h)) {
-                    translate(left = dx, top = dy) { drawLayer(backdrop.layer) }
-                }
-                drawLayer(layer)
-            }
-
-            // Body tint: lighter at the top (light falls from above), denser at the bottom.
-            drawRect(
-                Brush.verticalGradient(
-                    listOf(
-                        base.copy(alpha = (base.alpha * 1.45f + extra).coerceAtMost(0.9f)),
-                        base.copy(alpha = (base.alpha * 0.8f + extra).coerceAtMost(0.9f)),
-                    ),
-                ),
-            )
-            // Soft inner sheen across the top third.
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (dark) 0.10f else 0.35f),
-                    0.35f to Color.Transparent,
-                    endY = size.height,
-                ),
-            )
-            // Specular rim: bright top-left, faint bottom-right, a hint of gold at the far corner.
+            // Explicit clip: some GPUs ignore the outline clip on layers that carry a RenderEffect,
+            // which showed up as a dark rectangle around rounded glass surfaces.
             val outline = shape.createOutline(size, layoutDirection, this)
-            drawOutline(
-                outline,
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = (if (dark) 0.50f else 0.9f) * borderAlpha),
-                        Color.White.copy(alpha = 0.06f * borderAlpha),
-                        gold.copy(alpha = 0.30f * borderAlpha),
+            val clip = Path()
+            when (outline) {
+                is Outline.Rectangle -> clip.addRect(outline.rect)
+                is Outline.Rounded -> clip.addRoundRect(outline.roundRect)
+                is Outline.Generic -> clip.addPath(outline.path)
+            }
+            clipPath(clip) {
+                if (canBlur && backdrop != null) {
+                    val r = blur.toPx()
+                    layer.clip = true
+                    layer.renderEffect = BlurEffect(r, r, TileMode.Clamp)
+                    layer.colorFilter = Vibrancy
+                    val dx = backdrop.origin.x - origin.x
+                    val dy = backdrop.origin.y - origin.y
+                    layer.record(this, layoutDirection, IntSize(w, h)) {
+                        translate(left = dx, top = dy) { drawLayer(backdrop.layer) }
+                    }
+                    drawLayer(layer)
+                }
+
+                // Body tint: lighter at the top (light falls from above), denser at the bottom.
+                drawRect(
+                    Brush.verticalGradient(
+                        listOf(
+                            base.copy(alpha = (base.alpha * 1.45f + extra).coerceAtMost(0.9f)),
+                            base.copy(alpha = (base.alpha * 0.8f + extra).coerceAtMost(0.9f)),
+                        ),
                     ),
-                    start = Offset.Zero,
-                    end = Offset(size.width, size.height),
-                ),
-                style = Stroke(width = 2.dp.toPx()),
-            )
+                )
+                // Soft inner sheen across the top third.
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = if (dark) 0.10f else 0.35f),
+                        0.35f to Color.Transparent,
+                        endY = size.height,
+                    ),
+                )
+                // Specular rim: bright top-left, faint bottom-right, a hint of gold at the far corner.
+                drawOutline(
+                    outline,
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = (if (dark) 0.50f else 0.9f) * borderAlpha),
+                            Color.White.copy(alpha = 0.06f * borderAlpha),
+                            gold.copy(alpha = 0.30f * borderAlpha),
+                        ),
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height),
+                    ),
+                    style = Stroke(width = 2.dp.toPx()),
+                )
+            }
         }
 }
 

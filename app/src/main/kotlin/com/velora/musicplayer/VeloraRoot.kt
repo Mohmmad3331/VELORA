@@ -65,6 +65,8 @@ import com.velora.musicplayer.core.designsystem.VeloraTheme
 import com.velora.musicplayer.core.media.MediaPermissions
 import com.velora.musicplayer.core.playback.PlayerEvent
 import com.velora.musicplayer.core.ui.MiniPlayer
+import com.velora.musicplayer.core.ui.NavDock
+import androidx.compose.animation.animateContentSize
 import com.velora.musicplayer.feature.home.HomeScreen
 import com.velora.musicplayer.feature.home.HomeViewModel
 import com.velora.musicplayer.feature.library.CollectionScreen
@@ -235,29 +237,34 @@ private fun VeloraNavHost(container: AppContainer) {
         return
     }
 
+    var navExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
-            if (showBars) Column {
+            if (showBars) Column(Modifier.animateContentSize()) {
                 MiniPlayer(container.player, onOpen = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true } })
-                NavigationBar(
-                    containerColor = Color.Transparent,
-                    modifier = Modifier.glass(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), blur = 30.dp),
+                NavDock(
+                    expanded = navExpanded,
+                    onToggle = { navExpanded = !navExpanded },
+                    isPlaying = playerState.isPlaying,
+                    hasMedia = playerState.hasMedia,
                 ) {
-                    Tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = selectedTab == tab.route,
-                            onClick = { selectTab(tab.route) },
-                            icon = { Icon(tab.icon, null) },
-                            label = { Text(stringResource(tab.label), maxLines = 1) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.primary,
-                                selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
+                    NavigationBar(containerColor = Color.Transparent) {
+                        Tabs.forEach { tab ->
+                            NavigationBarItem(
+                                selected = selectedTab == tab.route,
+                                onClick = { selectTab(tab.route) },
+                                icon = { Icon(tab.icon, null) },
+                                label = { Text(stringResource(tab.label), maxLines = 1) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                            )
+                        }
                     }
                 }
             }
