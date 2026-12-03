@@ -21,9 +21,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -66,8 +66,7 @@ fun HomeScreen(
     onRequestPermission: () -> Unit,
     onScan: () -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onToggleLanguage: () -> Unit,
+    onOpenMenu: () -> Unit,
     onOpenCollection: (kind: String, arg: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -99,9 +98,7 @@ fun HomeScreen(
                     )
                     Text(stringResource(R.string.tagline), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                RoundIconButton(Icons.Rounded.Translate, stringResource(R.string.cd_language), onToggleLanguage)
-                Spacer(Modifier.width(8.dp))
-                RoundIconButton(Icons.Rounded.Settings, stringResource(R.string.cd_settings), onOpenSettings)
+                RoundIconButton(Icons.Rounded.Menu, stringResource(R.string.cd_menu), onOpenMenu)
             }
         }
         item {

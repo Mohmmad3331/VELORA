@@ -355,4 +355,10 @@
     <string name="lyrics_online_offline">No internet connection.</string>
     <string name="lyrics_online_slow">The lyrics service is busy. Try again in a moment.</string>
     <string name="lyrics_online_error">Could not reach the lyrics service.</string>
+    <string name="cd_menu">Menu</string>
+    <string name="drawer_language">Language</string>
+    <string name="drawer_language_value">فارسی · English</string>
+    <string name="drawer_section_listen">Listen</string>
+    <string name="drawer_section_library">Library</string>
+    <string name="drawer_section_app">App</string>
 </resources>

@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
@@ -176,56 +177,96 @@ fun Modifier.glass(
         }
 }
 
-/** Animated aurora: slow-moving purple / gold light behind everything. Cheap (3 radial gradients). */
+/**
+ * Calm liquid background: soft blobs of the accent colour orbit slowly like water in a basin, a
+ * faint conic sweep turns underneath (one lap ≈ 2 min) and gentle ripples spread from the middle.
+ * Everything is drawn from three infinite transitions read inside the draw phase, so it costs no
+ * recomposition.
+ */
 @Composable
 fun AuroraBackground(modifier: Modifier = Modifier, dark: Boolean = true, accent: com.velora.musicplayer.core.common.AccentTheme = com.velora.musicplayer.core.common.AccentTheme.Gold) {
-    val t = rememberInfiniteTransition(label = "aurora")
-    val a = t.animateFloat(0f, 1f, infiniteRepeatable(tween(23000, easing = LinearEasing), RepeatMode.Reverse), label = "a")
-    val b = t.animateFloat(0f, 1f, infiniteRepeatable(tween(31000, easing = LinearEasing), RepeatMode.Reverse), label = "b")
-    val c = t.animateFloat(0f, 1f, infiniteRepeatable(tween(37000, easing = LinearEasing), RepeatMode.Reverse), label = "c")
+    val t = rememberInfiniteTransition(label = "liquid")
+    val spin = t.animateFloat(0f, 1f, infiniteRepeatable(tween(120_000, easing = LinearEasing), RepeatMode.Restart), label = "spin")
+    val counter = t.animateFloat(0f, 1f, infiniteRepeatable(tween(75_000, easing = LinearEasing), RepeatMode.Restart), label = "counter")
+    val ripple = t.animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart), label = "ripple")
 
     val base = if (dark) Color(0xFF07060D) else Color(0xFFF3EEFB)
     val isDefault = accent == com.velora.musicplayer.core.common.AccentTheme.Gold
     val purple = if (dark) Color(accent.bloom) else if (isDefault) Color(0xFFB69CFF) else androidx.compose.ui.graphics.lerp(Color(accent.bloom), Color.White, 0.5f)
     val violet = if (dark) Color(accent.violet) else if (isDefault) Color(0xFFD7C8FF) else androidx.compose.ui.graphics.lerp(Color(accent.violet), Color.White, 0.75f)
     val goldC = if (dark) Color(accent.glow) else if (isDefault) Color(0xFFF2D58A) else androidx.compose.ui.graphics.lerp(Color(accent.glow), Color.White, 0.5f)
+    val tints = listOf(purple, goldC, violet, purple)
+    val strength = if (dark) 1f else 0.85f
 
     Box(
         modifier.drawBehind {
             val w = size.width
             val h = size.height
             val s = maxOf(w, h)
+            val tau = 6.2831855f
+            val center = Offset(w / 2f, h / 2f)
             drawRect(base)
-            // purple bloom, upper left, drifting
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(purple.copy(alpha = if (dark) 0.62f else 0.55f), Color.Transparent),
-                    center = Offset(w * (0.18f + 0.30f * a.value), h * (0.14f + 0.10f * sin(a.value * 3.14f))),
-                    radius = s * 0.62f,
-                ),
-                radius = s * 0.62f,
-                center = Offset(w * (0.18f + 0.30f * a.value), h * (0.14f + 0.10f * sin(a.value * 3.14f))),
-            )
-            // gold glow, right side
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(goldC.copy(alpha = if (dark) 0.34f else 0.45f), Color.Transparent),
-                    center = Offset(w * (0.92f - 0.25f * b.value), h * (0.40f + 0.18f * b.value)),
-                    radius = s * 0.50f,
-                ),
-                radius = s * 0.50f,
-                center = Offset(w * (0.92f - 0.25f * b.value), h * (0.40f + 0.18f * b.value)),
-            )
-            // deep violet, bottom
-            drawCircle(
-                Brush.radialGradient(
-                    listOf(violet.copy(alpha = if (dark) 0.75f else 0.6f), Color.Transparent),
-                    center = Offset(w * (0.30f + 0.40f * c.value), h * (0.92f - 0.12f * cos(c.value * 3.14f))),
-                    radius = s * 0.70f,
-                ),
-                radius = s * 0.70f,
-                center = Offset(w * (0.30f + 0.40f * c.value), h * (0.92f - 0.12f * cos(c.value * 3.14f))),
-            )
+
+            // conic sweep: the whole pool slowly turning
+            rotate(spin.value * 360f, center) {
+                drawCircle(
+                    Brush.sweepGradient(
+                        listOf(
+                            purple.copy(alpha = 0.34f * strength), Color.Transparent,
+                            goldC.copy(alpha = 0.24f * strength), Color.Transparent,
+                            violet.copy(alpha = 0.40f * strength), Color.Transparent,
+                            purple.copy(alpha = 0.34f * strength),
+                        ),
+                        center,
+                    ),
+                    radius = s,
+                    center = center,
+                )
+            }
+
+            // four large blobs orbiting clockwise, breathing in and out like water
+            for (i in 0 until 4) {
+                val ang = spin.value * tau + i * tau / 4f
+                val wob = sin(counter.value * tau + i * 1.7f)
+                val c = Offset(
+                    center.x + cos(ang) * w * 0.40f * (1f + 0.10f * wob),
+                    center.y + sin(ang) * h * 0.36f * (1f + 0.10f * wob),
+                )
+                val r = s * (0.52f + 0.06f * wob)
+                drawCircle(
+                    Brush.radialGradient(listOf(tints[i].copy(alpha = (if (dark) 0.52f else 0.46f)), Color.Transparent), center = c, radius = r),
+                    radius = r, center = c,
+                )
+            }
+            // two smaller blobs drifting the other way for a liquid, un-mechanical feel
+            for (i in 0 until 2) {
+                val ang = -counter.value * tau + i * tau / 2f
+                val c = Offset(center.x + cos(ang) * w * 0.22f, center.y + sin(ang * 1.0f) * h * 0.20f)
+                val r = s * 0.34f
+                drawCircle(
+                    Brush.radialGradient(listOf(tints[i + 1].copy(alpha = 0.30f * strength), Color.Transparent), center = c, radius = r),
+                    radius = r, center = c,
+                )
+            }
+
+            // two ripples spreading from the middle
+            for (k in 0 until 2) {
+                val p = (ripple.value + k * 0.5f) % 1f
+                val outer = s * (0.18f + p * 0.80f)
+                val fade = (1f - p) * (1f - p)
+                drawCircle(
+                    Brush.radialGradient(
+                        0.0f to Color.Transparent,
+                        0.62f to Color.Transparent,
+                        0.82f to goldC.copy(alpha = 0.11f * fade * strength),
+                        1.0f to Color.Transparent,
+                        center = center,
+                        radius = outer,
+                    ),
+                    radius = outer,
+                    center = center,
+                )
+            }
         },
     )
 }

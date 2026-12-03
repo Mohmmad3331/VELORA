@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -157,10 +159,8 @@ private fun NowPlayingBody(
     if (!state.hasMedia) return
 
     val trackId = state.currentTrackId
-    Column(
-        modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val body: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             RoundButton(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.cd_collapse), onBack)
             Text(
@@ -175,7 +175,7 @@ private fun NowPlayingBody(
             Spacer(Modifier.size(40.dp))
         }
         Spacer(Modifier.height(20.dp))
-        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+        if (!landscape) Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
             TrackArtwork(
                 trackId, state.album,
                 Modifier.fillMaxWidth().aspectRatio(1f),
@@ -253,6 +253,33 @@ private fun NowPlayingBody(
             ToolButton(Icons.Rounded.GraphicEq, stringResource(R.string.np_fx), enabled = true) { onOpenAudioStudio() }
         }
         Spacer(Modifier.height(8.dp))
+    }
+    if (landscape) {
+        // Two panes: big cover on the left, everything else scrolls on the right.
+        Row(
+            modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                TrackArtwork(
+                    trackId, state.album,
+                    Modifier.fillMaxHeight(0.92f).aspectRatio(1f),
+                    cornerRadius = 30.dp, sizePx = 720,
+                    contentDescription = stringResource(R.string.cd_artwork),
+                )
+            }
+            Column(
+                Modifier.weight(1f).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                content = body,
+            )
+        }
+    } else {
+        Column(
+            modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            content = body,
+        )
     }
 
     if (showQueue) QueueSheet(player, onDismiss = { showQueue = false })

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,16 +52,19 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier,
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     Column(
-        modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 24.dp),
+        modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = if (landscape) 10.dp else 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(24.dp))
+        if (!landscape) Spacer(Modifier.height(24.dp))
         Text("V E L O R A", color = MaterialTheme.colorScheme.primary, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
         Text(stringResource(R.string.tagline), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
+        // The page scrolls if it is taller than the space left, so the buttons below are never covered.
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.weight(1f).fillMaxWidth(),
+            Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -104,8 +108,9 @@ fun OnboardingScreen(
                 else -> Page(stringResource(R.string.ob_finish_title), stringResource(R.string.ob_finish_body))
             }
         }
+        }
 
-        Row(Modifier.padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(vertical = if (landscape) 8.dp else 0.dp).padding(bottom = if (landscape) 0.dp else 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             repeat(STEPS) { i ->
                 Box(
                     Modifier.size(if (i == step) 10.dp else 7.dp).clip(CircleShape)

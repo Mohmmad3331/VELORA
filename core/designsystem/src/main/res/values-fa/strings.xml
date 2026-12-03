@@ -351,4 +351,10 @@
     <string name="lyrics_online_offline">اتصال اینترنت نیست.</string>
     <string name="lyrics_online_slow">سرویس متن مشغول است. کمی بعد دوباره تلاش کن.</string>
     <string name="lyrics_online_error">اتصال به سرویس متن ممکن نشد.</string>
+    <string name="cd_menu">منو</string>
+    <string name="drawer_language">زبان</string>
+    <string name="drawer_language_value">فارسی · English</string>
+    <string name="drawer_section_listen">گوش دادن</string>
+    <string name="drawer_section_library">کتابخانه</string>
+    <string name="drawer_section_app">برنامه</string>
 </resources>

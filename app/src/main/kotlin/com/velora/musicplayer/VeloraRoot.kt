@@ -21,6 +21,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -238,18 +243,46 @@ private fun VeloraNavHost(container: AppContainer) {
     }
 
     var navExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
+    val drawerScope = androidx.compose.runtime.rememberCoroutineScope()
+    val openMenu: () -> Unit = { drawerScope.launch { drawerState.open() } }
+    val inDrawer: (() -> Unit) -> (() -> Unit) = { action -> { drawerScope.launch { drawerState.close() }; action() } }
+
+    androidx.compose.material3.ModalNavigationDrawer(
+        drawerState = drawerState,
+        gesturesEnabled = drawerState.isOpen || route == Routes.HOME,
+        drawerContent = {
+            VeloraDrawer(
+                versionName = BuildConfig.VERSION_NAME,
+                onAudioStudio = inDrawer { navController.navigate(Routes.AUDIO_STUDIO) { launchSingleTop = true } },
+                onMusicDna = inDrawer { navController.navigate(Routes.DNA) { launchSingleTop = true } },
+                onScan = inDrawer { if (granted) container.library.startScan() else requestAudio() },
+                onLanguage = inDrawer { Language.toggle() },
+                onSettings = inDrawer { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
+            )
+        },
+    ) {
+    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+    if (landscape && showBars) {
+        VeloraRail(selectedTab, selectTab, openMenu)
+    }
     Scaffold(
+        modifier = Modifier.weight(1f),
         containerColor = Color.Transparent,
+        contentWindowInsets = if (landscape && showBars) {
+            WindowInsets.systemBars.only(androidx.compose.foundation.layout.WindowInsetsSides.End + androidx.compose.foundation.layout.WindowInsetsSides.Vertical)
+        } else ScaffoldDefaults.contentWindowInsets,
         bottomBar = {
             if (showBars) Column(Modifier.animateContentSize()) {
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = navExpanded,
+                    visible = navExpanded || landscape,
                     enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
                     exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
                 ) {
                     MiniPlayer(container.player, onOpen = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true } })
                 }
-                NavDock(
+                if (!landscape) NavDock(
                     expanded = navExpanded,
                     onToggle = { navExpanded = !navExpanded },
                     isPlaying = playerState.isPlaying,
@@ -279,6 +312,9 @@ private fun VeloraNavHost(container: AppContainer) {
         },
     ) { padding ->
         val screenModifier = Modifier.padding(padding)
+        // Wide screens: keep content to a readable column (Spotify-web style) instead of stretching edge to edge.
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+        androidx.compose.foundation.layout.Box(Modifier.widthIn(max = if (landscape) 960.dp else androidx.compose.ui.unit.Dp.Infinity).fillMaxSize()) {
         NavHost(navController, startDestination = Routes.HOME) {
             composable(Routes.HOME) {
                 val vm: HomeViewModel = viewModel(factory = viewModelFactory {
@@ -291,8 +327,7 @@ private fun VeloraNavHost(container: AppContainer) {
                     onRequestPermission = { requestAudio() },
                     onScan = { container.library.startScan() },
                     onOpenSearch = { selectTab(Routes.SEARCH) },
-                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                    onToggleLanguage = { Language.toggle() },
+                    onOpenMenu = openMenu,
                     onOpenCollection = openCollection,
                     modifier = screenModifier,
                 )
@@ -419,6 +454,43 @@ private fun VeloraNavHost(container: AppContainer) {
                     modifier = screenModifier,
                 )
             }
+        }
+        }
+        }
+    }
+    }
+    }
+}
+
+/** Landscape navigation: a glass rail on the start side, like the Spotify web sidebar. */
+@Composable
+private fun VeloraRail(selected: String, onSelect: (String) -> Unit, onMenu: () -> Unit) {
+    androidx.compose.material3.NavigationRail(
+        modifier = Modifier
+            .windowInsetsPadding(WindowInsets.systemBars.only(androidx.compose.foundation.layout.WindowInsetsSides.Start + androidx.compose.foundation.layout.WindowInsetsSides.Vertical))
+            .padding(8.dp)
+            .glass(RoundedCornerShape(26.dp)),
+        containerColor = Color.Transparent,
+        header = {
+            androidx.compose.material3.IconButton(onClick = onMenu) {
+                Icon(Icons.Rounded.Menu, stringResource(R.string.cd_menu), tint = MaterialTheme.colorScheme.primary)
+            }
+        },
+    ) {
+        Tabs.forEach { tab ->
+            androidx.compose.material3.NavigationRailItem(
+                selected = selected == tab.route,
+                onClick = { onSelect(tab.route) },
+                icon = { Icon(tab.icon, null) },
+                label = { Text(stringResource(tab.label), maxLines = 1) },
+                colors = androidx.compose.material3.NavigationRailItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
         }
     }
 }
