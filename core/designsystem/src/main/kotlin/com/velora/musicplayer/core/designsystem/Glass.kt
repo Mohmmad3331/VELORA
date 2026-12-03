@@ -105,7 +105,7 @@ fun Modifier.glass(
     val canBlur = BlurSupported && backdrop != null
     val base = if (tint != Color.Unspecified) tint else if (dark) Color.White.copy(alpha = 0.075f) else Color.White.copy(alpha = 0.50f)
     val extra = if (canBlur) 0f else if (dark) 0.07f else 0.2f
-    val gold = VeloraPalette.Gold
+    val gold = Color(LocalAccent.current.primary)
 
     return this
         .onGloballyPositioned { origin = it.positionInWindow() }
@@ -165,16 +165,17 @@ fun Modifier.glass(
 
 /** Animated aurora: slow-moving purple / gold light behind everything. Cheap (3 radial gradients). */
 @Composable
-fun AuroraBackground(modifier: Modifier = Modifier, dark: Boolean = true) {
+fun AuroraBackground(modifier: Modifier = Modifier, dark: Boolean = true, accent: com.velora.musicplayer.core.common.AccentTheme = com.velora.musicplayer.core.common.AccentTheme.Gold) {
     val t = rememberInfiniteTransition(label = "aurora")
     val a = t.animateFloat(0f, 1f, infiniteRepeatable(tween(23000, easing = LinearEasing), RepeatMode.Reverse), label = "a")
     val b = t.animateFloat(0f, 1f, infiniteRepeatable(tween(31000, easing = LinearEasing), RepeatMode.Reverse), label = "b")
     val c = t.animateFloat(0f, 1f, infiniteRepeatable(tween(37000, easing = LinearEasing), RepeatMode.Reverse), label = "c")
 
     val base = if (dark) Color(0xFF07060D) else Color(0xFFF3EEFB)
-    val purple = if (dark) Color(0xFF7C3AED) else Color(0xFFB69CFF)
-    val violet = if (dark) Color(0xFF3B1D8F) else Color(0xFFD7C8FF)
-    val goldC = if (dark) Color(0xFFD9A441) else Color(0xFFF2D58A)
+    val isDefault = accent == com.velora.musicplayer.core.common.AccentTheme.Gold
+    val purple = if (dark) Color(accent.bloom) else if (isDefault) Color(0xFFB69CFF) else androidx.compose.ui.graphics.lerp(Color(accent.bloom), Color.White, 0.5f)
+    val violet = if (dark) Color(accent.violet) else if (isDefault) Color(0xFFD7C8FF) else androidx.compose.ui.graphics.lerp(Color(accent.violet), Color.White, 0.75f)
+    val goldC = if (dark) Color(accent.glow) else if (isDefault) Color(0xFFF2D58A) else androidx.compose.ui.graphics.lerp(Color(accent.glow), Color.White, 0.5f)
 
     Box(
         modifier.drawBehind {

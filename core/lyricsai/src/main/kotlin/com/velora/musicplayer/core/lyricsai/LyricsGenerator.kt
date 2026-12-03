@@ -9,7 +9,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
@@ -21,7 +26,7 @@ import java.net.URL
 import java.util.Locale
 
 enum class GenPhase { Idle, Downloading, Decoding, Transcribing, Done, Failed }
-enum class GenError { Network, Decode, Engine, Empty, TooLong }
+enum class GenError { Network, Decode, Engine, Empty, TooLong, Auth, RateLimit }
 
 data class GenState(
     val phase: GenPhase = GenPhase.Idle,
@@ -37,8 +42,16 @@ data class GenState(
  * Only the one-time model download uses the network. Results are saved through [LyricsRepository]
  * and can be edited like any other lyrics.
  */
-class LyricsGenerator(private val context: Context, private val lyrics: LyricsRepository) {
+class LyricsGenerator(
+    private val context: Context,
+    private val lyrics: LyricsRepository,
+    cloud: Flow<CloudConfig?> = flowOf(null),
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** The user's own speech-to-text API key, if one was saved in Settings. */
+    private val cloudConfig: StateFlow<CloudConfig?> = cloud.stateIn(scope, SharingStarted.Eagerly, null)
+    val cloudReady: StateFlow<Boolean> = cloudConfig.map { it != null }.stateIn(scope, SharingStarted.Eagerly, false)
     private var job: Job? = null
     private val modelDir = File(context.filesDir, "whisper").apply { mkdirs() }
 
@@ -110,9 +123,11 @@ class LyricsGenerator(private val context: Context, private val lyrics: LyricsRe
     }
 
     /** [language] is a Whisper code such as "fa" or "en", or "auto". */
-    fun generate(trackId: Long, model: WhisperModel, language: String) {
+    fun generate(trackId: Long, model: WhisperModel, language: String, useCloud: Boolean = false) {
         if (_state.value.busy) return
-        if (!WhisperNative.available) { _state.value = GenState(GenPhase.Failed, trackId = trackId, error = GenError.Engine); return }
+        val cloudCfg = if (useCloud) cloudConfig.value else null
+        if (useCloud && cloudCfg == null) { _state.value = GenState(GenPhase.Failed, trackId = trackId, error = GenError.Auth); return }
+        if (cloudCfg == null && !WhisperNative.available) { _state.value = GenState(GenPhase.Failed, trackId = trackId, error = GenError.Engine); return }
         job = scope.launch {
             try {
                 _state.value = GenState(GenPhase.Decoding, trackId = trackId)
@@ -128,7 +143,16 @@ class LyricsGenerator(private val context: Context, private val lyrics: LyricsRe
                 }
 
                 _state.value = GenState(GenPhase.Transcribing, trackId = trackId)
-                val segments = withContext(Dispatchers.Default) {
+                val segments = if (cloudCfg != null) {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            CloudTranscriber.transcribe(cloudCfg, samples, language, { !isActive }) { }
+                        }
+                    } catch (e: CloudException) {
+                        if (isActive) _state.value = GenState(GenPhase.Failed, trackId = trackId, error = e.error)
+                        return@launch
+                    }
+                } else withContext(Dispatchers.Default) {
                     val handle = WhisperNative.init(file(model).absolutePath)
                     if (handle == 0L) return@withContext null
                     try {

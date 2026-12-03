@@ -46,6 +46,8 @@ fun GenerateLyricsDialog(
     val state by generator.state.collectAsStateWithLifecycle()
     var language by remember { mutableStateOf("auto") }
     var model by remember { mutableStateOf(WhisperModel.Small) }
+    val cloudReady by generator.cloudReady.collectAsStateWithLifecycle()
+    var useCloud by remember(cloudReady) { mutableStateOf(cloudReady) }
     val isInstalled = model in installed
     val downloading = state.phase == GenPhase.Downloading
 
@@ -61,15 +63,24 @@ fun GenerateLyricsDialog(
                         FilterChip(selected = language == code, onClick = { language = code }, label = { Text(stringResource(label)) })
                     }
                 }
-                Text(stringResource(R.string.lyricsai_model), style = MaterialTheme.typography.labelLarge)
-                WhisperModel.entries.forEach { m ->
+                Text(stringResource(R.string.lyricsai_engine), style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !useCloud, onClick = { useCloud = false }, enabled = !downloading, label = { Text(stringResource(R.string.lyricsai_engine_local)) })
+                    FilterChip(selected = useCloud, onClick = { useCloud = true }, enabled = cloudReady && !downloading, label = { Text(stringResource(R.string.lyricsai_engine_cloud)) })
+                }
+                if (!cloudReady) Text(stringResource(R.string.lyricsai_cloud_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (useCloud) Text(stringResource(R.string.lyricsai_cloud_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!useCloud) Text(stringResource(R.string.lyricsai_model), style = MaterialTheme.typography.labelLarge)
+                if (!useCloud) WhisperModel.entries.forEach { m ->
                     FilterChip(
                         selected = model == m, onClick = { model = m }, enabled = !downloading,
                         label = { Text(stringResource(if (m == WhisperModel.Base) R.string.lyricsai_model_base else R.string.lyricsai_model_small)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                if (downloading) {
+                if (useCloud) {
+                    // No download needed with a personal API key.
+                } else if (downloading) {
                     LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
                     Text(stringResource(R.string.lyricsai_downloading, (state.progress * 100).toInt()), style = MaterialTheme.typography.bodySmall)
                 } else if (!isInstalled) {
@@ -83,6 +94,7 @@ fun GenerateLyricsDialog(
         },
         confirmButton = {
             when {
+                useCloud -> TextButton(onClick = { generator.generate(trackId, model, language, useCloud = true); onDismiss() }) { Text(stringResource(R.string.lyricsai_start)) }
                 downloading -> TextButton(onClick = { generator.cancel() }) { Text(stringResource(R.string.lyricsai_cancel)) }
                 !isInstalled -> TextButton(onClick = { generator.downloadModel(model) }) { Text(stringResource(R.string.lyricsai_download)) }
                 else -> TextButton(onClick = { generator.generate(trackId, model, language); onDismiss() }) { Text(stringResource(R.string.lyricsai_start)) }
@@ -127,6 +139,8 @@ private fun errorText(error: GenError?): String = stringResource(
         GenError.Decode -> R.string.lyricsai_err_decode
         GenError.Empty -> R.string.lyricsai_err_empty
         GenError.TooLong -> R.string.lyricsai_err_toolong
+        GenError.Auth -> R.string.lyricsai_err_auth
+        GenError.RateLimit -> R.string.lyricsai_err_limit
         else -> R.string.lyricsai_err_engine
     },
 )

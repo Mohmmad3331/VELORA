@@ -17,6 +17,7 @@ import com.velora.musicplayer.core.data.PlaylistRepository
 import com.velora.musicplayer.core.data.StatsRepository
 import com.velora.musicplayer.core.database.VeloraDatabase
 import com.velora.musicplayer.core.datastore.SettingsRepository
+import kotlinx.coroutines.flow.map
 import com.velora.musicplayer.core.media.MediaPermissions
 import com.velora.musicplayer.core.media.MediaStoreArtworkSource
 import com.velora.musicplayer.core.media.MediaStoreScanner
@@ -46,7 +47,10 @@ class AppContainer(private val context: Context) {
     val library = LibraryRepository(database, MediaStoreScanner(context), settings, ioScope, favorites, stats)
 
     val lyrics = LyricsRepository(context, database)
-    val lyricsGenerator = com.velora.musicplayer.core.lyricsai.LyricsGenerator(context, lyrics)
+    val lyricsGenerator = com.velora.musicplayer.core.lyricsai.LyricsGenerator(
+        context, lyrics,
+        settings.cloudAsr.map { c -> c?.let { com.velora.musicplayer.core.lyricsai.CloudConfig(it.apiKey, it.baseUrl, it.model) } },
+    )
     val smartPlaylists = SmartPlaylistRepository(database)
     val musicDna = MusicDnaRepository(database)
     val backup = BackupRepository(context, database, settings)

@@ -4,6 +4,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.velora.musicplayer.core.common.AccentTheme
 import androidx.compose.ui.graphics.Color
 
 object VeloraPalette {
@@ -18,12 +21,15 @@ object VeloraPalette {
     val Purple = Color(0xFF8B5CF6)
 }
 
-private val DarkColors = darkColorScheme(
-    primary = VeloraPalette.Gold,
+/** Currently selected accent theme (read by the aurora background and glass rim). */
+val LocalAccent = staticCompositionLocalOf { AccentTheme.Gold }
+
+private fun darkColors(a: AccentTheme) = darkColorScheme(
+    primary = Color(a.primary),
     onPrimary = VeloraPalette.Night,
-    primaryContainer = Color(0x33E8C468),
-    onPrimaryContainer = VeloraPalette.Gold,
-    secondary = VeloraPalette.Lilac,
+    primaryContainer = Color(a.primary).copy(alpha = 0.2f),
+    onPrimaryContainer = Color(a.primary),
+    secondary = Color(a.secondary),
     onSecondary = VeloraPalette.Night,
     background = VeloraPalette.Night,
     onBackground = VeloraPalette.Ivory,
@@ -43,12 +49,12 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHighest = VeloraPalette.Panel3,
 )
 
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF8A6A1F),
+private fun lightColors(a: AccentTheme) = lightColorScheme(
+    primary = Color(a.lightPrimary),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFF3E4BC),
-    onPrimaryContainer = Color(0xFF3A2C05),
-    secondary = Color(0xFF6B55B0),
+    primaryContainer = Color(a.lightPrimary).copy(alpha = 0.18f),
+    onPrimaryContainer = Color(a.lightPrimary),
+    secondary = Color(a.lightPrimary).copy(alpha = 0.85f),
     onSecondary = Color.White,
     background = Color(0xFFF7F5FA),
     onBackground = Color(0xFF1B1A22),
@@ -67,9 +73,11 @@ private val LightColors = lightColorScheme(
 )
 
 @Composable
-fun VeloraTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        content = content,
-    )
+fun VeloraTheme(darkTheme: Boolean = true, accent: AccentTheme = AccentTheme.Gold, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAccent provides accent) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) darkColors(accent) else lightColors(accent),
+            content = content,
+        )
+    }
 }

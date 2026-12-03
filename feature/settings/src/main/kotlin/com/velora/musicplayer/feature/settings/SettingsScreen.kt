@@ -1,10 +1,26 @@
 package com.velora.musicplayer.feature.settings
 
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
 import com.velora.musicplayer.core.designsystem.glass
 import android.widget.Toast
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment as UiAlignment
+import com.velora.musicplayer.core.common.AccentTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +80,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val theme by viewModel.themeMode.collectAsStateWithLifecycle()
+    val accent by viewModel.accentTheme.collectAsStateWithLifecycle()
     val collectStats by viewModel.collectStats.collectAsStateWithLifecycle()
     val lastScan by viewModel.lastScan.collectAsStateWithLifecycle()
     val scan by viewModel.scanState.collectAsStateWithLifecycle()
@@ -101,6 +118,51 @@ fun SettingsScreen(
             Text(stringResource(R.string.settings_title), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
         }
 
+        Group(stringResource(R.string.settings_ai)) {
+            val cloud by viewModel.cloudAsr.collectAsStateWithLifecycle()
+            var keyText by remember { mutableStateOf("") }
+            var baseText by remember(cloud) { mutableStateOf(cloud?.baseUrl ?: "https://api.openai.com/v1") }
+            var modelText by remember(cloud) { mutableStateOf(cloud?.model ?: "whisper-1") }
+            var showKey by remember { mutableStateOf(false) }
+            Text(stringResource(R.string.settings_ai_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(
+                value = keyText,
+                onValueChange = { keyText = it.trim() },
+                label = { Text(stringResource(R.string.settings_ai_key)) },
+                singleLine = true,
+                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                trailingIcon = { ActionText(stringResource(if (showKey) R.string.settings_ai_hide else R.string.settings_ai_show)) { showKey = !showKey } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = baseText, onValueChange = { baseText = it },
+                label = { Text(stringResource(R.string.settings_ai_base)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = modelText, onValueChange = { modelText = it },
+                label = { Text(stringResource(R.string.settings_ai_model)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(stringResource(R.string.settings_ai_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Text(
+                stringResource(if (cloud != null) R.string.settings_ai_saved else R.string.settings_ai_none),
+                color = if (cloud != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                ActionText(stringResource(R.string.settings_ai_save)) {
+                    viewModel.saveCloudAsr(keyText, baseText, modelText)
+                    keyText = ""
+                }
+                if (cloud != null) ActionText(stringResource(R.string.settings_ai_remove)) { viewModel.clearCloudAsr(); keyText = "" }
+            }
+        }
+
         Group(stringResource(R.string.settings_appearance)) {
             Text(stringResource(R.string.settings_theme), color = MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,6 +175,23 @@ fun SettingsScreen(
                     )
                 }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(stringResource(R.string.settings_accent), color = MaterialTheme.colorScheme.onSurface)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AccentTheme.entries.forEach { option ->
+                    val swatch = Color(option.primary)
+                    val selected = accent == option
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape).background(swatch)
+                            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline, CircleShape)
+                            .clickable { viewModel.setAccentTheme(option) },
+                        contentAlignment = UiAlignment.Center,
+                    ) {
+                        if (selected) Icon(Icons.Rounded.Check, stringResource(accentLabel(option)), tint = Color(0xFF14110A))
+                    }
+                }
+            }
+            Text(stringResource(accentLabel(accent)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(stringResource(R.string.settings_language), color = MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -272,4 +351,19 @@ private fun ActionText(label: String, onClick: () -> Unit) {
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 2.dp),
     )
+}
+
+private fun accentLabel(accent: AccentTheme): Int = when (accent) {
+    AccentTheme.Gold -> R.string.accent_gold
+    AccentTheme.Rose -> R.string.accent_rose
+    AccentTheme.Ocean -> R.string.accent_ocean
+    AccentTheme.Emerald -> R.string.accent_emerald
+    AccentTheme.Crimson -> R.string.accent_crimson
+    AccentTheme.Violet -> R.string.accent_violet
+    AccentTheme.Teal -> R.string.accent_teal
+    AccentTheme.Sunset -> R.string.accent_sunset
+    AccentTheme.Fuchsia -> R.string.accent_fuchsia
+    AccentTheme.Mint -> R.string.accent_mint
+    AccentTheme.Indigo -> R.string.accent_indigo
+    AccentTheme.Silver -> R.string.accent_silver
 }

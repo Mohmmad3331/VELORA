@@ -51,6 +51,7 @@ import com.velora.musicplayer.core.designsystem.quantityString
 import com.velora.musicplayer.core.ui.TrackActions
 import com.velora.musicplayer.core.ui.TrackRow
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
     viewModel: SearchViewModel,
@@ -61,6 +62,9 @@ fun SearchScreen(
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val topArtists by viewModel.topArtists.collectAsStateWithLifecycle()
+    val mostPlayed by viewModel.mostPlayed.collectAsStateWithLifecycle()
+    val recentlyAdded by viewModel.recentlyAdded.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (query.isEmpty()) runCatching { requester.requestFocus() } }
@@ -101,11 +105,9 @@ fun SearchScreen(
         }
 
         if (query.isBlank()) {
-            if (history.isEmpty()) {
-                item { Text(stringResource(R.string.search_start), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 24.dp)) }
-            } else {
+            if (history.isNotEmpty()) {
                 item { SectionHeader(stringResource(R.string.search_history), actionLabel = stringResource(R.string.search_clear_history), onAction = viewModel::clearHistory) }
-                items(history, key = { it }) { entry ->
+                items(history, key = { "h$it" }) { entry ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { viewModel.setQuery(entry) }.padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -115,6 +117,37 @@ fun SearchScreen(
                         Text(entry, color = MaterialTheme.colorScheme.onBackground)
                     }
                 }
+            }
+            if (topArtists.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.search_popular_artists)) }
+                item {
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        topArtists.forEach { artist ->
+                            androidx.compose.material3.AssistChip(
+                                onClick = { onOpenCollection(CollectionKind.ARTIST, artist.name) },
+                                label = { Text(displayArtist(artist.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            )
+                        }
+                    }
+                }
+            }
+            if (mostPlayed.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.search_most_played)) }
+                itemsIndexed(mostPlayed, key = { _, t -> "mp${t.id}" }) { index, track ->
+                    TrackRow(track, actions, onClick = { actions.play(mostPlayed, index) })
+                }
+            }
+            if (recentlyAdded.isNotEmpty()) {
+                item { SectionHeader(stringResource(R.string.search_recently_added)) }
+                itemsIndexed(recentlyAdded, key = { _, t -> "ra${t.id}" }) { index, track ->
+                    TrackRow(track, actions, onClick = { actions.play(recentlyAdded, index) })
+                }
+            }
+            if (history.isEmpty() && topArtists.isEmpty() && recentlyAdded.isEmpty()) {
+                item { Text(stringResource(R.string.search_start), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 24.dp)) }
             }
             return@LazyColumn
         }

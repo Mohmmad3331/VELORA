@@ -52,6 +52,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import android.net.Uri
 import android.widget.Toast
+import com.velora.musicplayer.core.common.AccentTheme
 import com.velora.musicplayer.core.common.ThemeMode
 import com.velora.musicplayer.core.designsystem.AuroraBackground
 import com.velora.musicplayer.core.designsystem.LocalArtworkSource
@@ -122,6 +123,7 @@ private val Tabs = listOf(
 @Composable
 fun VeloraRoot(container: AppContainer) {
     val themeMode by container.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.Dark)
+    val accent by container.settings.accentTheme.collectAsStateWithLifecycle(initialValue = AccentTheme.Gold)
     val dark = when (themeMode) {
         ThemeMode.Dark -> true
         ThemeMode.Light -> false
@@ -134,13 +136,13 @@ fun VeloraRoot(container: AppContainer) {
         activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
         onDispose {}
     }
-    VeloraTheme(darkTheme = dark) {
+    VeloraTheme(darkTheme = dark, accent = accent) {
         CompositionLocalProvider(LocalArtworkSource provides container.artwork) {
             val backdrop = rememberGlassBackdrop()
             CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                     // Animated aurora = the picture every glass surface blurs.
-                    AuroraBackground(Modifier.fillMaxSize().glassSource(backdrop), dark = dark)
+                    AuroraBackground(Modifier.fillMaxSize().glassSource(backdrop), dark = dark, accent = accent)
                     VeloraNavHost(container)
                 }
             }
@@ -297,7 +299,7 @@ private fun VeloraNavHost(container: AppContainer) {
             }
             composable(Routes.SEARCH) {
                 val vm: SearchViewModel = viewModel(factory = viewModelFactory {
-                    initializer { SearchViewModel(container.library, container.settings) }
+                    initializer { SearchViewModel(container.library, container.settings, container.stats) }
                 })
                 SearchScreen(vm, container.actions, openCollection, screenModifier)
             }
@@ -350,7 +352,8 @@ private fun VeloraNavHost(container: AppContainer) {
                     onBack = { navController.popBackStack() },
                     onOpenLyrics = { navController.navigate(Routes.LYRICS) { launchSingleTop = true } },
                     onOpenAudioStudio = { navController.navigate(Routes.AUDIO_STUDIO) { launchSingleTop = true } },
-                    modifier = screenModifier,
+                    // No Scaffold padding here: the screen draws its backdrop edge-to-edge and applies the insets itself.
+                    modifier = Modifier,
                 )
             }
             composable(Routes.LYRICS) {

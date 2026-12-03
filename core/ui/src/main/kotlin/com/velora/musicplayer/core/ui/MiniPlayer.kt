@@ -1,5 +1,6 @@
 package com.velora.musicplayer.core.ui
 
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -58,12 +60,22 @@ fun MiniPlayer(player: PlayerController, onOpen: () -> Unit, modifier: Modifier 
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             TrackArtwork(state.currentTrackId, state.album, Modifier.size(44.dp), cornerRadius = 10.dp, sizePx = 128)
             Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f)) {
-                Text(state.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(displayArtist(state.artist.ifBlank { com.velora.musicplayer.core.common.UNKNOWN }), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            androidx.compose.animation.AnimatedContent(
+                targetState = state.title to state.artist,
+                modifier = Modifier.weight(1f),
+                transitionSpec = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) },
+                label = "miniTrack",
+            ) { (title, artist) ->
+                Column {
+                    Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(displayArtist(artist.ifBlank { com.velora.musicplayer.core.common.UNKNOWN }), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             // Transport icons keep their left/right meaning in RTL.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                IconButton(onClick = { player.previous() }) {
+                    Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.cd_previous), tint = MaterialTheme.colorScheme.onSurface)
+                }
                 IconButton(onClick = { player.togglePlayPause() }) {
                     Icon(
                         if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
