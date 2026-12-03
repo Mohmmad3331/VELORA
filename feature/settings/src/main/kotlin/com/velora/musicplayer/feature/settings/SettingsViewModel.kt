@@ -26,7 +26,14 @@ class SettingsViewModel(
     private val library: LibraryRepository,
     private val stats: StatsRepository,
     private val backup: BackupRepository,
+    private val onlineLyrics: com.velora.musicplayer.core.data.OnlineLyricsService,
 ) : ViewModel() {
+    val lyricsOnline: StateFlow<Boolean> = settings.lyricsOnline.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val lyricsProgress: StateFlow<com.velora.musicplayer.core.data.LyricsScanProgress> = onlineLyrics.progress
+    val lyricsFound: StateFlow<Int> = onlineLyrics.foundCount.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    fun setLyricsOnline(enabled: Boolean) { viewModelScope.launch { settings.setLyricsOnline(enabled) } }
+    suspend fun saveAllLyricsOffline(): Int = onlineLyrics.saveAllOffline()
+
     val folders: StateFlow<List<FolderSummary>> = library.observeFolders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val ignoredFolders: StateFlow<Set<String>> = library.observeIgnoredFolders().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     fun setFolderIgnored(path: String, ignored: Boolean) { viewModelScope.launch { library.setFolderIgnored(path, ignored) } }

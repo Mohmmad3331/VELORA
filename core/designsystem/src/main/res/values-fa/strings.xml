@@ -333,4 +333,22 @@
     <string name="accent_mint">سبز نعنایی</string>
     <string name="accent_indigo">نیلی</string>
     <string name="accent_silver">نقره‌ای</string>
+    <string name="settings_lyrics_online">متن آنلاین (LRCLIB)</string>
+    <string name="settings_lyrics_auto">پیدا کردن خودکار متن آهنگ</string>
+    <string name="settings_lyrics_auto_desc">آهنگ‌های تو و آهنگ‌های تازه‌اضافه‌شده را در سرویس رایگان LRCLIB جست‌وجو می‌کند. فقط نام آهنگ، خواننده، آلبوم و مدت ارسال می‌شود؛ هرگز فایل صوتی.</string>
+    <string name="settings_lyrics_progress">در حال جست‌وجو… %1$d از %2$d</string>
+    <string name="settings_lyrics_found">متن %1$d آهنگ پیدا شده</string>
+    <string name="settings_lyrics_offline">اتصال نیست — با آنلاین شدن ادامه می‌دهد</string>
+    <string name="settings_lyrics_slow">سرویس خواست کندتر شویم — بعداً دوباره تلاش می‌شود</string>
+    <string name="settings_lyrics_save_all">ذخیره همه متن‌های پیداشده برای آفلاین</string>
+    <string name="settings_lyrics_saved_all">متن %d آهنگ ذخیره شد</string>
+    <string name="lyrics_online_badge">آنلاین · LRCLIB</string>
+    <string name="lyrics_save_offline">ذخیره آفلاین</string>
+    <string name="lyrics_saved_offline">برای استفاده آفلاین ذخیره شد</string>
+    <string name="lyrics_searching">در حال جست‌وجوی متن…</string>
+    <string name="lyrics_search_online">جست‌وجوی آنلاین</string>
+    <string name="lyrics_online_notfound">متنی برای این آهنگ آنلاین پیدا نشد.</string>
+    <string name="lyrics_online_offline">اتصال اینترنت نیست.</string>
+    <string name="lyrics_online_slow">سرویس متن مشغول است. کمی بعد دوباره تلاش کن.</string>
+    <string name="lyrics_online_error">اتصال به سرویس متن ممکن نشد.</string>
 </resources>

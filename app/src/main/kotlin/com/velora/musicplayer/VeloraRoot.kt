@@ -364,7 +364,7 @@ private fun VeloraNavHost(container: AppContainer) {
                 )
             }
             composable(Routes.LYRICS) {
-                LyricsScreen(container.player, container.lyrics, container.lyricsGenerator, onBack = { navController.popBackStack() }, modifier = screenModifier)
+                LyricsScreen(container.player, container.lyrics, container.onlineLyrics, container.lyricsGenerator, onBack = { navController.popBackStack() }, modifier = screenModifier)
             }
             composable(Routes.AUDIO_STUDIO) {
                 val presetScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -399,7 +399,7 @@ private fun VeloraNavHost(container: AppContainer) {
             }
             composable(Routes.SETTINGS) {
                 val vm: SettingsViewModel = viewModel(factory = viewModelFactory {
-                    initializer { SettingsViewModel(container.settings, container.library, container.stats, container.backup) }
+                    initializer { SettingsViewModel(container.settings, container.library, container.stats, container.backup, container.onlineLyrics) }
                 })
                 SettingsScreen(
                     viewModel = vm,

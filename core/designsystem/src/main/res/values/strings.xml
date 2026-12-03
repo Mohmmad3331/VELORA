@@ -337,4 +337,22 @@
     <string name="accent_mint">Mint</string>
     <string name="accent_indigo">Indigo</string>
     <string name="accent_silver">Silver</string>
+    <string name="settings_lyrics_online">Online lyrics (LRCLIB)</string>
+    <string name="settings_lyrics_auto">Find lyrics automatically</string>
+    <string name="settings_lyrics_auto_desc">Searches the free LRCLIB service for your songs and new ones you add. Only title, artist, album and duration are sent — never the audio.</string>
+    <string name="settings_lyrics_progress">Searching… %1$d / %2$d</string>
+    <string name="settings_lyrics_found">Lyrics found for %1$d songs</string>
+    <string name="settings_lyrics_offline">No connection — will continue when you are online</string>
+    <string name="settings_lyrics_slow">The service asked us to slow down — will retry later</string>
+    <string name="settings_lyrics_save_all">Save all found lyrics for offline use</string>
+    <string name="settings_lyrics_saved_all">Saved lyrics for %d songs</string>
+    <string name="lyrics_online_badge">Online · LRCLIB</string>
+    <string name="lyrics_save_offline">Save offline</string>
+    <string name="lyrics_saved_offline">Saved for offline use</string>
+    <string name="lyrics_searching">Searching for lyrics…</string>
+    <string name="lyrics_search_online">Search online</string>
+    <string name="lyrics_online_notfound">No lyrics found online for this song.</string>
+    <string name="lyrics_online_offline">No internet connection.</string>
+    <string name="lyrics_online_slow">The lyrics service is busy. Try again in a moment.</string>
+    <string name="lyrics_online_error">Could not reach the lyrics service.</string>
 </resources>

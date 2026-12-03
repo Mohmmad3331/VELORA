@@ -73,3 +73,19 @@ data class SmartPlaylistEntity(
 
 @Entity(tableName = "ignored_folders")
 data class IgnoredFolderEntity(@PrimaryKey val path: String)
+
+/** Cached LRCLIB answer for one song (keyed by normalised title|artist|album). found=false => "not found" at checkedAt. */
+@Entity(tableName = "online_lyrics")
+data class OnlineLyricsEntity(
+    @PrimaryKey val songKey: String,
+    val found: Boolean,
+    val lrclibId: Long?,
+    val trackName: String,
+    val artistName: String,
+    val albumName: String?,
+    val durationSec: Double?,
+    val plainLyrics: String?,
+    val syncedLyrics: String?,
+    val instrumental: Boolean,
+    val checkedAt: Long,
+)

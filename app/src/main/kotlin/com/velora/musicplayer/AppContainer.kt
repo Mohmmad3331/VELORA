@@ -51,6 +51,7 @@ class AppContainer(private val context: Context) {
         context, lyrics,
         settings.cloudAsr.map { c -> c?.let { com.velora.musicplayer.core.lyricsai.CloudConfig(it.apiKey, it.baseUrl, it.model) } },
     )
+    val onlineLyrics = com.velora.musicplayer.core.data.OnlineLyricsService(database, lyrics, settings, ioScope)
     val smartPlaylists = SmartPlaylistRepository(database)
     val musicDna = MusicDnaRepository(database)
     val backup = BackupRepository(context, database, settings)
@@ -67,6 +68,7 @@ class AppContainer(private val context: Context) {
         player.onTrackStarted = { id -> ioScope.launchRecord { stats.recordPlay(id) } }
         player.connect()
         persistence.start()
+        onlineLyrics.start()
         mainScope.launch {
             player.state.collect { com.velora.musicplayer.widget.PlayerWidget.refresh(context, it) }
         }
@@ -81,6 +83,7 @@ class AppContainer(private val context: Context) {
         if (granted) {
             watcher.start()
             library.startScan()
+            onlineLyrics.kick()
         } else watcher.stop()
     }
 

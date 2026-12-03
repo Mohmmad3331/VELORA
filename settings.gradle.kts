@@ -21,4 +21,5 @@ include(
     ":feature:home", ":feature:library", ":feature:search",
     ":feature:playlists", ":feature:nowplaying", ":feature:settings",
     ":feature:onboarding", ":feature:lyrics", ":feature:audiostudio", ":feature:musicdna",
+    ":api:lyrics",
 )

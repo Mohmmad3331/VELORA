@@ -27,6 +27,9 @@ interface TrackDao {
     @Query("SELECT id FROM tracks")
     suspend fun allIds(): List<Long>
 
+    @Query("SELECT * FROM tracks ORDER BY dateAddedSec DESC, id DESC")
+    suspend fun getAll(): List<TrackEntity>
+
     @Upsert
     suspend fun upsertAll(tracks: List<TrackEntity>)
 
@@ -157,6 +160,27 @@ interface LyricsDao {
 
     @Query("SELECT * FROM lyrics WHERE trackId = :trackId")
     suspend fun get(trackId: Long): LyricsEntity?
+
+    @Query("SELECT trackId FROM lyrics")
+    suspend fun allTrackIds(): List<Long>
+}
+
+@Dao
+interface OnlineLyricsDao {
+    @Query("SELECT * FROM online_lyrics WHERE songKey = :key")
+    suspend fun get(key: String): OnlineLyricsEntity?
+
+    @Query("SELECT * FROM online_lyrics WHERE songKey = :key")
+    fun observe(key: String): Flow<OnlineLyricsEntity?>
+
+    @Upsert
+    suspend fun upsert(entity: OnlineLyricsEntity)
+
+    @Query("SELECT checkedAt FROM online_lyrics WHERE songKey = :key")
+    suspend fun checkedAt(key: String): Long?
+
+    @Query("SELECT COUNT(*) FROM online_lyrics WHERE found = 1")
+    fun observeFoundCount(): Flow<Int>
 }
 
 @Dao

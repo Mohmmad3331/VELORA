@@ -43,6 +43,7 @@ class SettingsRepository(context: Context) {
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val EFFECTS = stringPreferencesKey("audio_effects")
         val CUSTOM_PRESETS = stringPreferencesKey("custom_presets")
+        val LYRICS_ONLINE = booleanPreferencesKey("lyrics_online")
         val ASR_KEY = stringPreferencesKey("asr_api_key_enc")
         val ASR_BASE = stringPreferencesKey("asr_base_url")
         val ASR_MODEL = stringPreferencesKey("asr_model")
@@ -50,6 +51,9 @@ class SettingsRepository(context: Context) {
 
     val themeMode: Flow<ThemeMode> = store.data.map { ThemeMode.fromKey(it[Keys.THEME]) }
     val accentTheme: Flow<AccentTheme> = store.data.map { AccentTheme.fromKey(it[Keys.ACCENT]) }
+    /** Auto-search of lyrics on LRCLIB (only title/artist/album text is sent). On by default. */
+    val lyricsOnline: Flow<Boolean> = store.data.map { it[Keys.LYRICS_ONLINE] ?: true }
+    suspend fun setLyricsOnline(enabled: Boolean) = store.edit { it[Keys.LYRICS_ONLINE] = enabled }
     val collectStats: Flow<Boolean> = store.data.map { it[Keys.COLLECT_STATS] ?: true }
     val searchHistory: Flow<List<String>> = store.data.map { prefs ->
         prefs[Keys.SEARCH_HISTORY]?.split('\n')?.filter { it.isNotBlank() }.orEmpty()

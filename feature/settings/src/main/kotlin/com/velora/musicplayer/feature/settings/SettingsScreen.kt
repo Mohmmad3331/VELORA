@@ -118,6 +118,35 @@ fun SettingsScreen(
             Text(stringResource(R.string.settings_title), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
         }
 
+        Group(stringResource(R.string.settings_lyrics_online)) {
+            val lyricsOn by viewModel.lyricsOnline.collectAsStateWithLifecycle()
+            val lp by viewModel.lyricsProgress.collectAsStateWithLifecycle()
+            val lyricsFound by viewModel.lyricsFound.collectAsStateWithLifecycle()
+            val lyricsScope = androidx.compose.runtime.rememberCoroutineScope()
+            val savedMsg = stringResource(R.string.settings_lyrics_saved_all)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_lyrics_auto), color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(R.string.settings_lyrics_auto_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = lyricsOn, onCheckedChange = viewModel::setLyricsOnline)
+            }
+            if (lyricsOn) {
+                val status = when {
+                    lp.pause == com.velora.musicplayer.core.data.LyricsScanProgress.Pause.Offline -> stringResource(R.string.settings_lyrics_offline)
+                    lp.pause != null -> stringResource(R.string.settings_lyrics_slow)
+                    lp.running -> stringResource(R.string.settings_lyrics_progress, lp.done, lp.total)
+                    else -> stringResource(R.string.settings_lyrics_found, lyricsFound)
+                }
+                Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            ActionText(stringResource(R.string.settings_lyrics_save_all)) {
+                lyricsScope.launch {
+                    val n = viewModel.saveAllLyricsOffline()
+                    Toast.makeText(context, String.format(savedMsg, n), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
         Group(stringResource(R.string.settings_ai)) {
             val cloud by viewModel.cloudAsr.collectAsStateWithLifecycle()
             var keyText by remember { mutableStateOf("") }
