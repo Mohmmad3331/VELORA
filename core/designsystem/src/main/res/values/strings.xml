@@ -263,4 +263,27 @@
     <string name="widget_description">VELORA playback controls</string>
     <string name="action_save">Save</string>
     <string name="action_delete">Delete</string>
+    <string name="lyrics_generate">Generate from the song</string>
+    <string name="lyricsai_title">Generate lyrics from the song</string>
+    <string name="lyricsai_intro">Lyrics are recognized from the song’s audio on this device, offline, with synced timing. Accuracy on singing is limited, especially for Persian, so review and edit the result.</string>
+    <string name="lyricsai_language">Song language</string>
+    <string name="lyricsai_lang_auto">Auto-detect</string>
+    <string name="lyricsai_model">Recognition model</string>
+    <string name="lyricsai_model_base">Base · about 148 MB · faster</string>
+    <string name="lyricsai_model_small">Small · about 488 MB · more accurate (better for Persian)</string>
+    <string name="lyricsai_download">Download model</string>
+    <string name="lyricsai_download_note">Needs internet once to download the model. After that everything runs offline.</string>
+    <string name="lyricsai_delete_model">Delete model</string>
+    <string name="lyricsai_start">Start</string>
+    <string name="lyricsai_replace_warn">Existing lyrics for this song will be replaced.</string>
+    <string name="lyricsai_downloading">Downloading model… %1$d%%</string>
+    <string name="lyricsai_decoding">Reading audio…</string>
+    <string name="lyricsai_transcribing">Recognizing lyrics. This can take a few minutes; keep the app open.</string>
+    <string name="lyricsai_cancel">Cancel</string>
+    <string name="lyricsai_done">Lyrics created. Check them and edit if needed.</string>
+    <string name="lyricsai_err_network">Download failed. Check your internet connection.</string>
+    <string name="lyricsai_err_decode">Could not read this audio file.</string>
+    <string name="lyricsai_err_engine">The recognition engine failed or is not supported on this device (64-bit ARM is required).</string>
+    <string name="lyricsai_err_empty">No lyrics were recognized in this song.</string>
+    <string name="lyricsai_err_toolong">This track is too long (limit 15 minutes).</string>
 </resources>

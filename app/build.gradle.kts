@@ -47,6 +47,7 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:onboarding"))
     implementation(project(":feature:lyrics"))
+    implementation(project(":core:lyricsai"))
     implementation(project(":feature:audiostudio"))
     implementation(project(":feature:musicdna"))
 

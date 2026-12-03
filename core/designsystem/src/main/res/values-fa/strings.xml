@@ -259,4 +259,27 @@
     <string name="widget_description">کنترل پخش VELORA</string>
     <string name="action_save">ذخیره</string>
     <string name="action_delete">حذف</string>
+    <string name="lyrics_generate">ساخت خودکار از روی آهنگ</string>
+    <string name="lyricsai_title">ساخت خودکار متن از روی آهنگ</string>
+    <string name="lyricsai_intro">متن آهنگ از روی صدای خود آهنگ، روی همین دستگاه و آفلاین و با زمان‌بندی همگام تشخیص داده می‌شود. دقت روی آواز محدود است، به‌ویژه برای فارسی؛ نتیجه را بررسی و اصلاح کن.</string>
+    <string name="lyricsai_language">زبان آهنگ</string>
+    <string name="lyricsai_lang_auto">تشخیص خودکار</string>
+    <string name="lyricsai_model">مدل تشخیص</string>
+    <string name="lyricsai_model_base">Base · حدود ۱۴۸ مگابایت · سریع‌تر</string>
+    <string name="lyricsai_model_small">Small · حدود ۴۸۸ مگابایت · دقیق‌تر (بهتر برای فارسی)</string>
+    <string name="lyricsai_download">دانلود مدل</string>
+    <string name="lyricsai_download_note">برای دانلود مدل فقط یک بار اینترنت لازم است. بعد از آن همه‌چیز آفلاین کار می‌کند.</string>
+    <string name="lyricsai_delete_model">حذف مدل</string>
+    <string name="lyricsai_start">شروع</string>
+    <string name="lyricsai_replace_warn">متن فعلی این آهنگ جایگزین می‌شود.</string>
+    <string name="lyricsai_downloading">در حال دانلود مدل… %1$d%%</string>
+    <string name="lyricsai_decoding">در حال خواندن صدا…</string>
+    <string name="lyricsai_transcribing">در حال تشخیص متن. ممکن است چند دقیقه طول بکشد؛ برنامه را باز نگه دار.</string>
+    <string name="lyricsai_cancel">لغو</string>
+    <string name="lyricsai_done">متن ساخته شد. بررسی کن و در صورت نیاز اصلاح کن.</string>
+    <string name="lyricsai_err_network">دانلود ناموفق بود. اتصال اینترنت را بررسی کن.</string>
+    <string name="lyricsai_err_decode">خواندن این فایل صوتی ممکن نشد.</string>
+    <string name="lyricsai_err_engine">موتور تشخیص با خطا مواجه شد یا روی این دستگاه پشتیبانی نمی‌شود (پردازنده ۶۴ بیتی ARM لازم است).</string>
+    <string name="lyricsai_err_empty">متنی در این آهنگ تشخیص داده نشد.</string>
+    <string name="lyricsai_err_toolong">این آهنگ خیلی طولانی است (حداکثر ۱۵ دقیقه).</string>
 </resources>

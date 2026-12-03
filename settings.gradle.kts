@@ -17,7 +17,7 @@ rootProject.name = "VELORA"
 include(
     ":app",
     ":core:common", ":core:designsystem", ":core:database", ":core:datastore",
-    ":core:media", ":core:data", ":core:playback", ":core:ui",
+    ":core:media", ":core:data", ":core:playback", ":core:ui", ":core:lyricsai",
     ":feature:home", ":feature:library", ":feature:search",
     ":feature:playlists", ":feature:nowplaying", ":feature:settings",
     ":feature:onboarding", ":feature:lyrics", ":feature:audiostudio", ":feature:musicdna",

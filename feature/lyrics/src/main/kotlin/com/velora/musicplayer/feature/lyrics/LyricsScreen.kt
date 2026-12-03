@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Notes
@@ -60,6 +61,7 @@ import java.util.Locale
 fun LyricsScreen(
     player: PlayerController,
     repository: LyricsRepository,
+    generator: com.velora.musicplayer.core.lyricsai.LyricsGenerator,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -78,6 +80,7 @@ fun LyricsScreen(
     LaunchedEffect(vm) { vm.importFailed.collect { Toast.makeText(context, failedText, Toast.LENGTH_SHORT).show() } }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.import(uri) }
     var editing by remember { mutableStateOf(false) }
+    var generating by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -86,11 +89,13 @@ fun LyricsScreen(
                 Text(playerState.title, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(stringResource(R.string.np_lyrics), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
+            RoundIconButton(Icons.Rounded.AutoAwesome, stringResource(R.string.lyrics_generate), { generating = true }, modifier = Modifier.padding(end = 8.dp), size = 40.dp)
             if (ui is LyricsUi.Has) {
                 RoundIconButton(Icons.Rounded.Edit, stringResource(R.string.lyrics_paste), { editing = true }, size = 40.dp)
                 RoundIconButton(Icons.Rounded.Delete, stringResource(R.string.lyrics_delete), { vm.delete() }, modifier = Modifier.padding(start = 8.dp), size = 40.dp)
             }
         }
+        GenerationStatus(generator, trackId)
         when (val current = ui) {
             LyricsUi.Loading -> Unit
             LyricsUi.None -> EmptyStateCard(
@@ -106,6 +111,7 @@ fun LyricsScreen(
         }
     }
 
+    if (generating) GenerateLyricsDialog(generator, trackId, hasExisting = ui is LyricsUi.Has, onDismiss = { generating = false })
     if (editing) {
         var text by remember { mutableStateOf((ui as? LyricsUi.Has)?.data?.text.orEmpty()) }
         AlertDialog(

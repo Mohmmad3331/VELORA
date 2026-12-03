@@ -46,6 +46,7 @@ class AppContainer(private val context: Context) {
     val library = LibraryRepository(database, MediaStoreScanner(context), settings, ioScope, favorites, stats)
 
     val lyrics = LyricsRepository(context, database)
+    val lyricsGenerator = com.velora.musicplayer.core.lyricsai.LyricsGenerator(context, lyrics)
     val smartPlaylists = SmartPlaylistRepository(database)
     val musicDna = MusicDnaRepository(database)
     val backup = BackupRepository(context, database, settings)

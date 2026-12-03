@@ -337,7 +337,7 @@ private fun VeloraNavHost(container: AppContainer) {
                 )
             }
             composable(Routes.LYRICS) {
-                LyricsScreen(container.player, container.lyrics, onBack = { navController.popBackStack() }, modifier = screenModifier)
+                LyricsScreen(container.player, container.lyrics, container.lyricsGenerator, onBack = { navController.popBackStack() }, modifier = screenModifier)
             }
             composable(Routes.AUDIO_STUDIO) {
                 AudioStudioScreen(AudioEffectsHub, onBack = { navController.popBackStack() }, modifier = screenModifier)
