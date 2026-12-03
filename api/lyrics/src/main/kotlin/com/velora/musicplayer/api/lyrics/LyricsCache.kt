@@ -15,20 +15,24 @@ class InMemoryLyricsCache : LyricsCache {
     private val lyrics = HashMap<String, Lyrics>()
     private val checkedAt = HashMap<String, Long>()
 
-    @Synchronized override suspend fun get(songKey: String): Lyrics? = lyrics[songKey]
+    override suspend fun get(songKey: String): Lyrics? = synchronized(this) { lyrics[songKey] }
 
-    @Synchronized override suspend fun put(songKey: String, lyrics: Lyrics) {
-        this.lyrics[songKey] = lyrics
-        checkedAt[songKey] = System.currentTimeMillis()
+    override suspend fun put(songKey: String, lyrics: Lyrics) {
+        synchronized(this) {
+            this.lyrics[songKey] = lyrics
+            checkedAt[songKey] = System.currentTimeMillis()
+        }
     }
 
-    @Synchronized override suspend fun markNotFound(songKey: String, checkedAtMillis: Long) {
-        lyrics.remove(songKey)
-        checkedAt[songKey] = checkedAtMillis
+    override suspend fun markNotFound(songKey: String, checkedAtMillis: Long) {
+        synchronized(this) {
+            lyrics.remove(songKey)
+            checkedAt[songKey] = checkedAtMillis
+        }
     }
 
-    @Synchronized override suspend fun wasRecentlyChecked(songKey: String, withinMillis: Long): Boolean {
-        val t = checkedAt[songKey] ?: return false
-        return System.currentTimeMillis() - t < withinMillis
+    override suspend fun wasRecentlyChecked(songKey: String, withinMillis: Long): Boolean = synchronized(this) {
+        val t = checkedAt[songKey] ?: return@synchronized false
+        System.currentTimeMillis() - t < withinMillis
     }
 }
