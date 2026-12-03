@@ -31,7 +31,21 @@ import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate as rotateDraw
+import com.velora.musicplayer.core.designsystem.TrackArtwork
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,6 +106,8 @@ fun NavDock(
     onToggle: () -> Unit,
     isPlaying: Boolean,
     hasMedia: Boolean,
+    currentTrackId: Long? = null,
+    artSeed: String = "",
     modifier: Modifier = Modifier,
     navigation: @Composable () -> Unit,
 ) {
@@ -105,12 +121,20 @@ fun NavDock(
         label = "navDock",
     ) { isExpanded ->
         if (isExpanded) {
-            Column(Modifier.fillMaxWidth().glass(DockShape(64.dp, 36.dp, 26.dp, 28.dp), blur = 30.dp)) {
+            val dockShape = remember { DockShape(64.dp, 36.dp, 26.dp, 28.dp) }
+            Column(Modifier.fillMaxWidth().glass(dockShape, blur = 30.dp).clip(dockShape)) {
                 Handle(true, isPlaying, hasMedia, onToggle, Modifier.align(Alignment.CenterHorizontally))
                 navigation()
             }
         } else {
-            Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
+            // Collapsed: the mini player hides as a spinning record tucked behind the handle.
+            Box(
+                Modifier.fillMaxWidth().navigationBarsPadding().height(if (hasMedia) 58.dp else 26.dp),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                if (hasMedia) {
+                    VinylDisc(isPlaying, currentTrackId, artSeed, Modifier.align(Alignment.TopCenter).clickable(onClick = onToggle))
+                }
                 Handle(false, isPlaying, hasMedia, onToggle, Modifier.glass(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), blur = 24.dp))
             }
         }
@@ -165,3 +189,45 @@ private fun PlayingBars(playing: Boolean) {
         },
     )
 }
+
+/**
+ * A tiny turntable record. It spins while music plays and keeps its angle when paused, so it never
+ * jumps. The label is the current cover.
+ */
+@Composable
+private fun VinylDisc(playing: Boolean, trackId: Long?, seed: String, modifier: Modifier = Modifier) {
+    var angle by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(playing) {
+        if (!playing) return@LaunchedEffect
+        var last = withFrameNanosCompat()
+        while (true) {
+            val now = withFrameNanosCompat()
+            angle = (angle + (now - last) / 1_000_000_000f * 72f) % 360f // one turn per 5 s
+            last = now
+        }
+    }
+    val accent = MaterialTheme.colorScheme.primary
+    Box(modifier.size(56.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(56.dp).graphicsLayer { rotationZ = angle }.drawBehind {
+                val r = size.minDimension / 2f
+                drawCircle(Color(0xFF0E0E13), r)
+                var g = r * 0.42f
+                while (g < r - 1f) {
+                    drawCircle(Color.White.copy(alpha = 0.07f), g, style = Stroke(0.8f))
+                    g += r * 0.085f
+                }
+                // light streaks make the rotation readable
+                drawArc(Color.White.copy(alpha = 0.16f), -30f, 26f, true, size = Size(size.width, size.height))
+                drawArc(Color.White.copy(alpha = 0.16f), 150f, 26f, true, size = Size(size.width, size.height))
+                drawCircle(accent.copy(alpha = 0.55f), r, style = Stroke(1.5f))
+            },
+        )
+        Box(Modifier.size(22.dp).graphicsLayer { rotationZ = angle }.clip(CircleShape)) {
+            TrackArtwork(trackId, seed, Modifier.fillMaxSize(), cornerRadius = 11.dp, sizePx = 64)
+        }
+        Box(Modifier.size(4.dp).clip(CircleShape).drawBehind { drawCircle(Color(0xFF0E0E13)) })
+    }
+}
+
+private suspend fun withFrameNanosCompat(): Long = androidx.compose.runtime.withFrameNanos { it }

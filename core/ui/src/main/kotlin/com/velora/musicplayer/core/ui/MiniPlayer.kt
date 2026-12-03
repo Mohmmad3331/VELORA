@@ -55,6 +55,7 @@ fun MiniPlayer(player: PlayerController, onOpen: () -> Unit, modifier: Modifier 
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
             .glass(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onOpen)
     ) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -91,7 +92,7 @@ fun MiniPlayer(player: PlayerController, onOpen: () -> Unit, modifier: Modifier 
         }
         LinearProgressIndicator(
             progress = { progress },
-            modifier = Modifier.fillMaxWidth().height(2.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 7.dp).height(2.dp).clip(RoundedCornerShape(1.dp)),
             color = MaterialTheme.colorScheme.primary,
             trackColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f),
         )

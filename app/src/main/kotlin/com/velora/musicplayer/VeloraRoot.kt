@@ -242,12 +242,20 @@ private fun VeloraNavHost(container: AppContainer) {
         containerColor = Color.Transparent,
         bottomBar = {
             if (showBars) Column(Modifier.animateContentSize()) {
-                MiniPlayer(container.player, onOpen = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true } })
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = navExpanded,
+                    enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+                ) {
+                    MiniPlayer(container.player, onOpen = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true } })
+                }
                 NavDock(
                     expanded = navExpanded,
                     onToggle = { navExpanded = !navExpanded },
                     isPlaying = playerState.isPlaying,
                     hasMedia = playerState.hasMedia,
+                    currentTrackId = playerState.currentTrackId,
+                    artSeed = playerState.album,
                 ) {
                     NavigationBar(containerColor = Color.Transparent) {
                         Tabs.forEach { tab ->
