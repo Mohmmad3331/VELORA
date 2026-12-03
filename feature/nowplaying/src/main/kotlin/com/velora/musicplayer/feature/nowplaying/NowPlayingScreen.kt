@@ -73,11 +73,19 @@ import com.velora.musicplayer.core.common.UNKNOWN
 import com.velora.musicplayer.core.common.formatDuration
 import com.velora.musicplayer.core.designsystem.R
 import com.velora.musicplayer.core.designsystem.TrackArtwork
+import com.velora.musicplayer.core.designsystem.glassPanel
+import com.velora.musicplayer.core.designsystem.onAccent
+import com.velora.musicplayer.core.designsystem.rememberArtworkAccent
+import androidx.compose.ui.draw.blur
 import com.velora.musicplayer.core.designsystem.displayArtist
 import com.velora.musicplayer.core.designsystem.quantityString
 import com.velora.musicplayer.core.playback.PlayerController
 import com.velora.musicplayer.core.ui.TrackActions
 
+/**
+ * Now Playing with a frosted-glass look: blurred artwork backdrop, glass control panels and an
+ * accent colour taken from the current track's cover.
+ */
 @Composable
 fun NowPlayingScreen(
     actions: TrackActions,
@@ -85,6 +93,45 @@ fun NowPlayingScreen(
     onOpenLyrics: () -> Unit,
     onOpenAudioStudio: () -> Unit,
     modifier: Modifier = Modifier,
+) {
+    val current by actions.player.state.collectAsStateWithLifecycle()
+    val trackId = current.currentTrackId
+    val base = MaterialTheme.colorScheme
+    val accent by androidx.compose.animation.animateColorAsState(
+        rememberArtworkAccent(trackId, base.primary), androidx.compose.animation.core.tween(600), label = "accent",
+    )
+    MaterialTheme(
+        colorScheme = base.copy(primary = accent, onPrimary = onAccent(accent), primaryContainer = accent.copy(alpha = 0.25f)),
+        typography = MaterialTheme.typography,
+        shapes = MaterialTheme.shapes,
+    ) {
+        Box(modifier.fillMaxSize()) {
+            if (trackId != null && android.os.Build.VERSION.SDK_INT >= 31) {
+                TrackArtwork(
+                    trackId, current.album,
+                    Modifier.fillMaxSize().blur(70.dp).alpha(0.5f),
+                    cornerRadius = 0.dp, sizePx = 256,
+                )
+            }
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(accent.copy(alpha = 0.28f), base.background.copy(alpha = 0.72f), base.background.copy(alpha = 0.94f)),
+                    ),
+                ),
+            )
+            NowPlayingBody(actions, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize())
+        }
+    }
+}
+
+@Composable
+private fun NowPlayingBody(
+    actions: TrackActions,
+    onBack: () -> Unit,
+    onOpenLyrics: () -> Unit,
+    onOpenAudioStudio: () -> Unit,
+    modifier: Modifier,
 ) {
     val player = actions.player
     val state by player.state.collectAsStateWithLifecycle()
@@ -142,6 +189,7 @@ fun NowPlayingScreen(
         Spacer(Modifier.height(12.dp))
 
         // Seek bar and transport controls keep their physical left/right layout in RTL.
+        Column(Modifier.fillMaxWidth().glassPanel().padding(horizontal = 14.dp, vertical = 12.dp)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             SeekBar(player, state.durationMs)
             Spacer(Modifier.height(10.dp))
@@ -180,8 +228,9 @@ fun NowPlayingScreen(
                 }
             }
         }
-        Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth().glassPanel(22.dp).padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             ToolButton(Icons.Rounded.Notes, stringResource(R.string.np_lyrics), enabled = true) { onOpenLyrics() }
             ToolButton(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.np_queue), enabled = true) { showQueue = true }
             ToolButton(

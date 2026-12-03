@@ -20,6 +20,7 @@ dependencies {
     api(project(":core:common"))
     api(platform(libs.compose.bom))
     api(libs.compose.ui)
+    implementation(libs.androidx.palette)
     api(libs.compose.foundation)
     api(libs.compose.material3)
     api(libs.compose.material.icons.extended)
