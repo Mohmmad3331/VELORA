@@ -39,6 +39,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.velora.musicplayer.core.common.Track
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -101,11 +106,13 @@ fun LibraryScreen(
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
+            val pool = songs.orEmpty()
+            val picks = remember(pool.isNotEmpty()) { pool.shuffled().take(4) }
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TabTile(Icons.Rounded.MusicNote, stringResource(R.string.tab_songs), totalSongs, tab == LibraryTab.Songs, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Songs) }
-                TabTile(Icons.Rounded.Album, stringResource(R.string.tab_albums), albums?.size, tab == LibraryTab.Albums, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Albums) }
-                TabTile(Icons.Rounded.Person, stringResource(R.string.tab_artists), artists?.size, tab == LibraryTab.Artists, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Artists) }
-                TabTile(Icons.Rounded.Folder, stringResource(R.string.tab_folders), folders?.size, tab == LibraryTab.Folders, Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Folders) }
+                TabTile(Icons.Rounded.MusicNote, stringResource(R.string.tab_songs), totalSongs, tab == LibraryTab.Songs, picks.getOrNull(0), Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Songs) }
+                TabTile(Icons.Rounded.Album, stringResource(R.string.tab_albums), albums?.size, tab == LibraryTab.Albums, picks.getOrNull(1), Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Albums) }
+                TabTile(Icons.Rounded.Person, stringResource(R.string.tab_artists), artists?.size, tab == LibraryTab.Artists, picks.getOrNull(2), Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Artists) }
+                TabTile(Icons.Rounded.Folder, stringResource(R.string.tab_folders), folders?.size, tab == LibraryTab.Folders, picks.getOrNull(3), Modifier.weight(1f)) { viewModel.setTab(LibraryTab.Folders) }
             }
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -293,17 +300,38 @@ private fun tabTitle(tab: LibraryTab): String = stringResource(
 )
 
 @Composable
-private fun TabTile(icon: ImageVector, label: String, count: Int?, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val container = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-    val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-    Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(container).clickable(onClick = onClick).padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+private fun TabTile(icon: ImageVector, label: String, count: Int?, selected: Boolean, track: Track?, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    val primary = MaterialTheme.colorScheme.primary
+    Box(
+        modifier
+            .height(112.dp)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .then(if (selected) Modifier.border(2.dp, primary, shape) else Modifier)
+            .clickable(onClick = onClick),
     ) {
-        Icon(icon, null, tint = if (selected) content else MaterialTheme.colorScheme.primary)
-        Text(label, color = content, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        Text(count?.toString() ?: "–", color = content.copy(alpha = 0.75f), style = MaterialTheme.typography.labelSmall)
+        if (track != null) {
+            TrackArtwork(track.id, track.album.ifBlank { track.title }, Modifier.fillMaxSize(), cornerRadius = 0.dp, sizePx = 256)
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color.Black.copy(alpha = 0.18f), Color.Black.copy(alpha = if (selected) 0.55f else 0.72f))
+                )
+            )
+        )
+        if (selected) Box(Modifier.fillMaxSize().background(primary.copy(alpha = 0.16f)))
+        Column(
+            Modifier.fillMaxSize().padding(vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Bottom,
+        ) {
+            Icon(icon, null, tint = if (selected) primary else Color.White, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.height(2.dp))
+            Text(label, color = if (selected) primary else Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(count?.toString() ?: "–", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelSmall)
+        }
     }
 }
 
