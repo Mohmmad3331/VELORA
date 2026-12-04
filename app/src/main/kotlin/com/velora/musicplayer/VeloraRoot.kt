@@ -1,5 +1,7 @@
 package com.velora.musicplayer
 
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
 import android.Manifest
 import android.os.Build
 import androidx.activity.ComponentActivity
@@ -205,7 +207,11 @@ private fun VeloraNavHost(container: AppContainer) {
     val openCollection: (String, String) -> Unit = { kind, arg ->
         navController.navigate("collection/${Uri.encode(kind)}/${Uri.encode(arg.ifEmpty { "-" })}")
     }
-    val selectTab: (String) -> Unit = { target ->
+    val selectTab: (String) -> Unit = selectTab@{ target ->
+        // Already inside this tab (e.g. Settings opened from Home, a collection opened from Library): go back to its root
+        // instead of restoring the saved stack, which would just show the same sub-screen again.
+        val current = navController.currentBackStackEntry?.destination?.route
+        if (current != target && navController.popBackStack(target, inclusive = false)) return@selectTab
         navController.navigate(target) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
