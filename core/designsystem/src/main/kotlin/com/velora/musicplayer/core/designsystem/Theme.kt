@@ -25,7 +25,7 @@ object VeloraPalette {
 /** Currently selected accent theme (read by the aurora background and glass rim). */
 val LocalAccent = staticCompositionLocalOf { AccentTheme.Gold }
 
-private fun darkColors(a: AccentTheme) = darkColorScheme(
+internal fun darkColors(a: AccentTheme) = darkColorScheme(
     primary = Color(a.primary),
     onPrimary = VeloraPalette.Night,
     primaryContainer = Color(a.primary).copy(alpha = 0.2f),
@@ -50,7 +50,7 @@ private fun darkColors(a: AccentTheme) = darkColorScheme(
     surfaceContainerHighest = VeloraPalette.Panel3,
 )
 
-private fun lightColors(a: AccentTheme) = lightColorScheme(
+internal fun lightColors(a: AccentTheme) = lightColorScheme(
     primary = Color(a.lightPrimary),
     onPrimary = Color.White,
     primaryContainer = Color(a.lightPrimary).copy(alpha = 0.18f),
@@ -110,13 +110,16 @@ fun VeloraTheme(
     style: UiStyle = UiStyle.Glass,
     content: @Composable () -> Unit,
 ) {
-    val base = when (style) {
-        UiStyle.Classic -> paperColors(accent)
-        UiStyle.Pixel, UiStyle.Neon -> styledDark(accent, style)
+    val spec = specFor(style)
+    val base = when {
+        style == UiStyle.Classic -> paperColors(accent)
+        style == UiStyle.Pixel || style == UiStyle.Neon -> styledDark(accent, style)
+        spec != null -> specColors(spec, accent, darkTheme)
         else -> if (darkTheme) darkColors(accent) else lightColors(accent)
     }
+    val frostedScheme = style == UiStyle.Glass || style == UiStyle.Liquid || spec?.panelKind == PanelKind.Frosted || spec?.panelKind == PanelKind.Holo
     // Menus, dialogs, sheets and the drawer take these container roles: let the aurora show through on the frosted styles.
-    val scheme = if (style == UiStyle.Glass || style == UiStyle.Liquid) base.copy(
+    val scheme = if (frostedScheme) base.copy(
         surfaceContainerLow = base.surfaceContainerLow.copy(alpha = 0.90f),
         surfaceContainer = base.surfaceContainer.copy(alpha = 0.90f),
         surfaceContainerHigh = base.surfaceContainerHigh.copy(alpha = 0.92f),

@@ -72,7 +72,7 @@ class PixelShape(private val step: Dp = 4.dp, private val notches: Int = 2) : Sh
 // Typography & shapes
 // ---------------------------------------------------------------------------------------------
 
-private fun Typography.family(f: FontFamily, headingItalic: Boolean = false): Typography {
+internal fun Typography.family(f: FontFamily, headingItalic: Boolean = false): Typography {
     fun TextStyle.f() = copy(fontFamily = f)
     fun TextStyle.h() = if (headingItalic) copy(fontFamily = f, fontStyle = FontStyle.Italic) else copy(fontFamily = f)
     return Typography(
@@ -92,10 +92,11 @@ internal fun typographyFor(style: UiStyle): Typography {
         UiStyle.Art -> base.family(FontFamily.Serif, headingItalic = true)
         UiStyle.Neon -> base.family(FontFamily.SansSerif)
         UiStyle.Liquid, UiStyle.Glass -> base
+        else -> specFor(style)?.let(::specTypography) ?: base
     }
 }
 
-internal fun shapesFor(style: UiStyle): Shapes = when (style) {
+internal fun shapesFor(style: UiStyle): Shapes = specFor(style)?.let(::specShapes) ?: when (style) {
     UiStyle.Glass -> Shapes()
     UiStyle.Liquid -> Shapes(RoundedCornerShape(14.dp), RoundedCornerShape(20.dp), RoundedCornerShape(28.dp), RoundedCornerShape(34.dp), RoundedCornerShape(44.dp))
     UiStyle.Pixel -> Shapes(CutCornerShape(3.dp), CutCornerShape(5.dp), CutCornerShape(8.dp), CutCornerShape(10.dp), CutCornerShape(14.dp))
@@ -105,6 +106,7 @@ internal fun shapesFor(style: UiStyle): Shapes = when (style) {
         RoundedCornerShape(10.dp, 4.dp, 10.dp, 4.dp), RoundedCornerShape(16.dp, 6.dp, 16.dp, 6.dp),
         RoundedCornerShape(24.dp, 8.dp, 24.dp, 8.dp), RoundedCornerShape(30.dp, 10.dp, 30.dp, 10.dp), RoundedCornerShape(40.dp, 12.dp, 40.dp, 12.dp),
     )
+    else -> Shapes()
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -117,6 +119,7 @@ private val Paper = Color(0xFFF2E8CF)
 private fun styledShape(style: UiStyle, shape: Shape): Shape {
     // Keep circles and custom outlines (dock, pills made of Generic paths); restyle plain rounded rects.
     if (shape == CircleShape || shape !is RoundedCornerShape) return shape
+    specFor(style)?.let { return specShape(it, shape) }
     return when (style) {
         UiStyle.Pixel -> PixelShape(4.dp, 2)
         UiStyle.Neon -> RoundedCornerShape(10.dp)
@@ -139,7 +142,10 @@ fun Modifier.glass(
     return when (style) {
         UiStyle.Glass -> frostedGlass(eff, blur, tint, borderAlpha)
         UiStyle.Liquid -> frostedGlass(eff, blur * 1.35f, tint, borderAlpha, liquid = true)
-        else -> flatPanel(style, eff)
+        else -> {
+            val spec = specFor(style)
+            if (spec != null) specPanel(spec, eff, blur, tint, borderAlpha) else flatPanel(style, eff)
+        }
     }
 }
 
@@ -220,12 +226,13 @@ fun AuroraBackground(
         UiStyle.Neon -> NeonGrid(modifier, accent)
         UiStyle.Classic -> PaperBackground(modifier)
         UiStyle.Art -> WatercolorBackground(modifier, dark, accent)
+        else -> specFor(style)?.let { SpecBackground(modifier, it, dark, accent) } ?: GlassAurora(modifier, dark, accent)
     }
 }
 
 /** Dithered pixel nebula: drifting blobs quantised to four brightness levels on a 14dp grid. */
 @Composable
-private fun PixelSky(modifier: Modifier, accent: AccentTheme) {
+internal fun PixelSky(modifier: Modifier, accent: AccentTheme) {
     val t = rememberInfiniteTransition(label = "pixel")
     val phase = t.animateFloat(0f, 1f, infiniteRepeatable(tween(60_000, easing = LinearEasing), RepeatMode.Restart), label = "p")
     val base = Color(0xFF0A0E1C)
@@ -380,5 +387,7 @@ fun Modifier.frostedBar(shape: Shape, blur: Dp = 26.dp, opacity: Float = 0.86f):
     val style = LocalUiStyle.current
     val body = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
     val g = glass(shape, blur)
-    return if (style == UiStyle.Glass || style == UiStyle.Liquid) g.background(body.copy(alpha = opacity), styledShape(style, shape)) else g
+    val spec = specFor(style)
+    val frosted = style == UiStyle.Glass || style == UiStyle.Liquid || spec?.panelKind == PanelKind.Frosted || spec?.panelKind == PanelKind.Holo
+    return if (frosted) g.background(body.copy(alpha = opacity), styledShape(style, shape)) else g
 }

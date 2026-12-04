@@ -333,6 +333,13 @@
     <string name="accent_mint">سبز نعنایی</string>
     <string name="accent_indigo">نیلی</string>
     <string name="accent_silver">نقره‌ای</string>
+    <string name="accent_custom">رنگ دلخواه</string>
+    <string name="picker_title">انتخاب رنگ</string>
+    <string name="picker_hex">کد هگز</string>
+    <string name="picker_grey">خاکستری</string>
+    <string name="picker_brightness">روشنایی</string>
+    <string name="picker_apply">اعمال</string>
+    <string name="picker_cancel">انصراف</string>
     <string name="settings_lyrics_online">متن آنلاین (LRCLIB)</string>
     <string name="settings_lyrics_auto">پیدا کردن خودکار متن آهنگ</string>
     <string name="settings_lyrics_auto_desc">آهنگ‌های تو و آهنگ‌های تازه‌اضافه‌شده را در سرویس رایگان LRCLIB جست‌وجو می‌کند. فقط نام آهنگ، خواننده، آلبوم و مدت ارسال می‌شود؛ هرگز فایل صوتی.</string>

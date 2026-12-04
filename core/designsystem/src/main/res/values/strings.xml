@@ -337,6 +337,13 @@
     <string name="accent_mint">Mint</string>
     <string name="accent_indigo">Indigo</string>
     <string name="accent_silver">Silver</string>
+    <string name="accent_custom">Custom colour</string>
+    <string name="picker_title">Pick a colour</string>
+    <string name="picker_hex">Hex</string>
+    <string name="picker_grey">Grey</string>
+    <string name="picker_brightness">Brightness</string>
+    <string name="picker_apply">Apply</string>
+    <string name="picker_cancel">Cancel</string>
     <string name="settings_lyrics_online">Online lyrics (LRCLIB)</string>
     <string name="settings_lyrics_auto">Find lyrics automatically</string>
     <string name="settings_lyrics_auto_desc">Searches the free LRCLIB service for your songs and new ones you add. Only title, artist, album and duration are sent — never the audio.</string>

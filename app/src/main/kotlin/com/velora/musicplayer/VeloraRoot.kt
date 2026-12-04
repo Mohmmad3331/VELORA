@@ -1,5 +1,6 @@
 package com.velora.musicplayer
 
+import com.velora.musicplayer.core.designsystem.forcedDark
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.calculateEndPadding
 import android.Manifest
@@ -134,7 +135,7 @@ fun VeloraRoot(container: AppContainer) {
     val themeMode by container.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.Dark)
     val accent by container.settings.accentTheme.collectAsStateWithLifecycle(initialValue = AccentTheme.Gold)
     val uiStyle by container.settings.uiStyle.collectAsStateWithLifecycle(initialValue = com.velora.musicplayer.core.common.UiStyle.Glass)
-    val dark = if (uiStyle == com.velora.musicplayer.core.common.UiStyle.Classic) false else if (uiStyle == com.velora.musicplayer.core.common.UiStyle.Pixel || uiStyle == com.velora.musicplayer.core.common.UiStyle.Neon) true else when (themeMode) {
+    val dark = uiStyle.forcedDark() ?: when (themeMode) {
         ThemeMode.Dark -> true
         ThemeMode.Light -> false
         ThemeMode.System -> isSystemInDarkTheme()

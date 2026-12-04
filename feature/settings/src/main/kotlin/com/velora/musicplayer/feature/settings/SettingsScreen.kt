@@ -1,5 +1,7 @@
 package com.velora.musicplayer.feature.settings
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.layout.fillMaxSize
 import com.velora.musicplayer.core.designsystem.VeloraSwitch
 import com.velora.musicplayer.core.designsystem.LocalBottomBarInset
 import androidx.compose.ui.text.input.VisualTransformation
@@ -85,6 +87,7 @@ fun SettingsScreen(
 ) {
     val theme by viewModel.themeMode.collectAsStateWithLifecycle()
     val accent by viewModel.accentTheme.collectAsStateWithLifecycle()
+    var pickingColor by remember { mutableStateOf(false) }
     val collectStats by viewModel.collectStats.collectAsStateWithLifecycle()
     val lastScan by viewModel.lastScan.collectAsStateWithLifecycle()
     val scan by viewModel.scanState.collectAsStateWithLifecycle()
@@ -223,22 +226,29 @@ fun SettingsScreen(
                         if (selected) Icon(Icons.Rounded.Check, stringResource(accentLabel(option)), tint = Color(0xFF14110A))
                     }
                 }
+                // Custom colour: the swatch shows the picked colour once chosen, a rainbow dot before.
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape)
+                        .border(if (accent.isCustom) 3.dp else 1.dp, if (accent.isCustom) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline, CircleShape)
+                        .clickable { pickingColor = true },
+                    contentAlignment = UiAlignment.Center,
+                ) {
+                    if (accent.isCustom) Box(Modifier.fillMaxSize().background(Color(accent.primary)))
+                    else com.velora.musicplayer.core.designsystem.RainbowDot(Modifier.fillMaxSize())
+                    if (accent.isCustom) Icon(Icons.Rounded.Check, stringResource(R.string.accent_custom), tint = Color(0xFF14110A))
+                }
             }
+            if (pickingColor) com.velora.musicplayer.core.designsystem.ColorPickerDialog(
+                initial = Color(accent.primary),
+                onDismiss = { pickingColor = false },
+                onConfirm = { c -> viewModel.setAccentTheme(AccentTheme.custom(c.toArgb().toLong() and 0xFFFFFFFFL)); pickingColor = false },
+            )
             Text(stringResource(accentLabel(accent)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val uiStyle by viewModel.uiStyle.collectAsStateWithLifecycle()
             Text(stringResource(R.string.settings_style), color = MaterialTheme.colorScheme.onSurface)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.velora.musicplayer.core.common.UiStyle.entries.forEach { option ->
-                    FilterChip(
-                        selected = uiStyle == option,
-                        onClick = { viewModel.setUiStyle(option) },
-                        label = { Text(stringResource(styleLabel(option))) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
-                    )
-                }
-            }
-            Text(stringResource(styleDesc(uiStyle)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            StyleChooser(uiStyle, currentLanguage) { viewModel.setUiStyle(it) }
+            Text(styleDescription(uiStyle, currentLanguage), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text(stringResource(R.string.settings_language), color = MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -428,22 +438,48 @@ private fun accentLabel(accent: AccentTheme): Int = when (accent) {
     AccentTheme.Mint -> R.string.accent_mint
     AccentTheme.Indigo -> R.string.accent_indigo
     AccentTheme.Silver -> R.string.accent_silver
+    else -> R.string.accent_custom
 }
 
-private fun styleLabel(s: com.velora.musicplayer.core.common.UiStyle): Int = when (s) {
+private fun builtInLabel(s: com.velora.musicplayer.core.common.UiStyle): Int? = when (s) {
     com.velora.musicplayer.core.common.UiStyle.Glass -> R.string.style_glass
     com.velora.musicplayer.core.common.UiStyle.Liquid -> R.string.style_liquid
     com.velora.musicplayer.core.common.UiStyle.Pixel -> R.string.style_pixel
     com.velora.musicplayer.core.common.UiStyle.Neon -> R.string.style_neon
     com.velora.musicplayer.core.common.UiStyle.Classic -> R.string.style_classic
     com.velora.musicplayer.core.common.UiStyle.Art -> R.string.style_art
+    else -> null
 }
 
-private fun styleDesc(s: com.velora.musicplayer.core.common.UiStyle): Int = when (s) {
+private fun builtInDesc(s: com.velora.musicplayer.core.common.UiStyle): Int? = when (s) {
     com.velora.musicplayer.core.common.UiStyle.Glass -> R.string.style_glass_desc
     com.velora.musicplayer.core.common.UiStyle.Liquid -> R.string.style_liquid_desc
     com.velora.musicplayer.core.common.UiStyle.Pixel -> R.string.style_pixel_desc
     com.velora.musicplayer.core.common.UiStyle.Neon -> R.string.style_neon_desc
     com.velora.musicplayer.core.common.UiStyle.Classic -> R.string.style_classic_desc
     com.velora.musicplayer.core.common.UiStyle.Art -> R.string.style_art_desc
+    else -> null
+}
+
+@Composable
+private fun styleName(s: com.velora.musicplayer.core.common.UiStyle, lang: String): String =
+    builtInLabel(s)?.let { stringResource(it) } ?: if (lang == "fa") s.fa else s.en
+
+@Composable
+private fun styleDescription(s: com.velora.musicplayer.core.common.UiStyle, lang: String): String =
+    builtInDesc(s)?.let { stringResource(it) } ?: if (lang == "fa") s.descFa else s.descEn
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun StyleChooser(selected: com.velora.musicplayer.core.common.UiStyle, lang: String, onSelect: (com.velora.musicplayer.core.common.UiStyle) -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.velora.musicplayer.core.common.UiStyle.entries.forEach { option ->
+            FilterChip(
+                selected = selected == option,
+                onClick = { onSelect(option) },
+                label = { Text(styleName(option, lang)) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary, selectedLabelColor = MaterialTheme.colorScheme.onPrimary),
+            )
+        }
+    }
 }
