@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.velora.musicplayer.core.designsystem.R
-import com.velora.musicplayer.core.designsystem.glass
+import com.velora.musicplayer.core.designsystem.frostedBar
 
 /** Hamburger menu: grouped like other music players (listen / library / app). */
 @Composable
@@ -43,7 +43,7 @@ fun VeloraDrawer(
 ) {
     val sheetShape = androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
     ModalDrawerSheet(
-        modifier = Modifier.glass(sheetShape),
+        modifier = Modifier.frostedBar(sheetShape, opacity = 0.95f),
         drawerShape = sheetShape,
         drawerContainerColor = androidx.compose.ui.graphics.Color.Transparent,
     ) {

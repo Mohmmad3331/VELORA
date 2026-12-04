@@ -19,9 +19,16 @@ class LrcLibRateLimitException(val retryAfterMs: Long) : IOException("LRCLIB rat
 class LrcLibApi(
     private val baseUrl: String = "https://lrclib.net",
     private val userAgent: String = "VELORA-MusicPlayer/1.0 (https://github.com/Mohmmad3331/VELORA)",
-) {
+) : LyricsProvider {
+    override val name: String = "LRCLIB"
+
     @Throws(IOException::class)
-    fun search(song: SongInfo, includeAlbum: Boolean = true): List<Lyrics> {
+    override fun search(song: SongInfo): List<Lyrics> = searchLrcLib(song, includeAlbum = true).ifEmpty {
+        if (song.albumName.isNullOrBlank()) emptyList() else searchLrcLib(song, includeAlbum = false)
+    }
+
+    @Throws(IOException::class)
+    fun searchLrcLib(song: SongInfo, includeAlbum: Boolean = true): List<Lyrics> {
         val query = buildString {
             append("track_name=").append(enc(song.trackName))
             if (!LyricsMatcher.isUnknownArtist(song.artistName)) append("&artist_name=").append(enc(song.artistName))

@@ -342,7 +342,11 @@
     <string name="settings_lyrics_slow">سرویس خواست کندتر شویم — بعداً دوباره تلاش می‌شود</string>
     <string name="settings_lyrics_save_all">ذخیره همه متن‌های پیداشده برای آفلاین</string>
     <string name="settings_lyrics_saved_all">متن %d آهنگ ذخیره شد</string>
-    <string name="lyrics_online_badge">آنلاین · LRCLIB</string>
+    <string name="lyrics_online_badge">آنلاین</string>
+    <string name="lyrics_search_hint">در LRCLIB، NetEase، Kugou و lyrics.ovh جست‌وجو می‌شود. اگر نام آهنگ یا خواننده غلط است اصلاحش کن.</string>
+    <string name="lyrics_search_title">نام آهنگ</string>
+    <string name="lyrics_search_artist">خواننده</string>
+    <string name="lyrics_search_go">جست‌وجو</string>
     <string name="lyrics_save_offline">ذخیره آفلاین</string>
     <string name="lyrics_saved_offline">برای استفاده آفلاین ذخیره شد</string>
     <string name="lyrics_searching">در حال جست‌وجوی متن…</string>

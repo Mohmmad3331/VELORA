@@ -40,6 +40,7 @@ import com.velora.musicplayer.core.designsystem.R
 import com.velora.musicplayer.core.designsystem.TrackArtwork
 import com.velora.musicplayer.core.designsystem.displayArtist
 import com.velora.musicplayer.core.designsystem.glass
+import com.velora.musicplayer.core.designsystem.frostedBar
 import com.velora.musicplayer.core.playback.PlayerController
 
 /** Persistent mini player. Renders nothing while the queue is empty. */
@@ -54,7 +55,7 @@ fun MiniPlayer(player: PlayerController, onOpen: () -> Unit, modifier: Modifier 
         modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
-            .glass(RoundedCornerShape(22.dp))
+            .frostedBar(RoundedCornerShape(22.dp))
             .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onOpen)
     ) {

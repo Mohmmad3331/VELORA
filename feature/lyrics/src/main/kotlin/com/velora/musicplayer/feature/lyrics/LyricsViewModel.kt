@@ -58,10 +58,10 @@ class LyricsViewModel(
         }
     }
 
-    fun search(force: Boolean = true) {
+    fun search(force: Boolean = true, title: String? = null, artist: String? = null) {
         viewModelScope.launch {
             status.value = OnlineStatus.Searching
-            status.value = when (online.fetch(trackId, force)) {
+            status.value = when (online.fetch(trackId, force, title, artist)) {
                 is LyricsResult.Found -> OnlineStatus.Idle
                 LyricsResult.NotFound -> OnlineStatus.NotFound
                 LyricsResult.Offline -> OnlineStatus.Offline

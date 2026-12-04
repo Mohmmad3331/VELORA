@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.velora.musicplayer.core.designsystem.glass
+import com.velora.musicplayer.core.designsystem.frostedBar
 
 /**
  * Liquid-glass outline: a rounded bar with a smooth bulge in the middle of its top edge, so the
@@ -123,7 +124,7 @@ fun NavDock(
     ) { isExpanded ->
         if (isExpanded) {
             val dockShape = remember { DockShape(64.dp, 36.dp, 26.dp, 28.dp) }
-            Column(Modifier.fillMaxWidth().glass(dockShape, blur = 30.dp).clip(dockShape)) {
+            Column(Modifier.fillMaxWidth().frostedBar(dockShape, blur = 30.dp).clip(dockShape)) {
                 Handle(true, isPlaying, hasMedia, onToggle, Modifier.align(Alignment.CenterHorizontally))
                 navigation()
             }
@@ -136,7 +137,7 @@ fun NavDock(
                 if (hasMedia) {
                     VinylDisc(isPlaying, currentTrackId, artSeed, Modifier.align(Alignment.TopCenter).clickable(onClick = onToggle))
                 }
-                Handle(false, isPlaying, hasMedia, onToggle, Modifier.glass(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), blur = 24.dp))
+                Handle(false, isPlaying, hasMedia, onToggle, Modifier.frostedBar(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), blur = 24.dp))
             }
         }
     }

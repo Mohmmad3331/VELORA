@@ -346,7 +346,11 @@
     <string name="settings_lyrics_slow">The service asked us to slow down — will retry later</string>
     <string name="settings_lyrics_save_all">Save all found lyrics for offline use</string>
     <string name="settings_lyrics_saved_all">Saved lyrics for %d songs</string>
-    <string name="lyrics_online_badge">Online · LRCLIB</string>
+    <string name="lyrics_online_badge">Online</string>
+    <string name="lyrics_search_hint">Searches LRCLIB, NetEase, Kugou and lyrics.ovh. Fix the title or artist if the tags are wrong.</string>
+    <string name="lyrics_search_title">Song title</string>
+    <string name="lyrics_search_artist">Artist</string>
+    <string name="lyrics_search_go">Search</string>
     <string name="lyrics_save_offline">Save offline</string>
     <string name="lyrics_saved_offline">Saved for offline use</string>
     <string name="lyrics_searching">Searching for lyrics…</string>

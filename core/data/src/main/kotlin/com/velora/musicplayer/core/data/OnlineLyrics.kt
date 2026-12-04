@@ -183,9 +183,12 @@ class OnlineLyricsService(
     }
 
     /** On-demand lookup for one song (cache first unless [force]). */
-    suspend fun fetch(trackId: Long, force: Boolean = false): LyricsResult {
+    suspend fun fetch(trackId: Long, force: Boolean = false, title: String? = null, artist: String? = null): LyricsResult {
         val track = trackDao.getByIds(listOf(trackId)).firstOrNull() ?: return LyricsResult.NotFound
-        return repo.findLyrics(track.toSongInfo(), forceRefresh = force)
+        val info = track.toSongInfo()
+        // A hand-typed title/artist searches with that text (no album), but the result is stored for this track.
+        val query = if (!title.isNullOrBlank()) SongInfo(title.trim(), artist?.trim().orEmpty(), null, info.durationSeconds) else null
+        return repo.findLyrics(info, forceRefresh = force || query != null, query = query)
     }
 
     /** Keeps the lyrics for offline use: copies them into the local, editable lyrics store. */

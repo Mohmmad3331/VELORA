@@ -1,5 +1,6 @@
 package com.velora.musicplayer.core.designsystem
 
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -369,3 +370,15 @@ private fun WatercolorBackground(modifier: Modifier, dark: Boolean, accent: Acce
 
 /** Height of the floating bottom bars (mini player + dock). Scrollables add it to their bottom content padding so lists flow under the glass instead of being cut flat. */
 val LocalBottomBarInset = androidx.compose.runtime.compositionLocalOf { androidx.compose.ui.unit.Dp.Hairline }
+
+/**
+ * Glass for surfaces that sit on top of scrolling content (mini player, dock, drawer): the same frosted look, plus an
+ * opaque-ish body so list text underneath can't show through and clutter the controls.
+ */
+@Composable
+fun Modifier.frostedBar(shape: Shape, blur: Dp = 26.dp, opacity: Float = 0.86f): Modifier {
+    val style = LocalUiStyle.current
+    val body = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 1f)
+    val g = glass(shape, blur)
+    return if (style == UiStyle.Glass || style == UiStyle.Liquid) g.background(body.copy(alpha = opacity), styledShape(style, shape)) else g
+}
