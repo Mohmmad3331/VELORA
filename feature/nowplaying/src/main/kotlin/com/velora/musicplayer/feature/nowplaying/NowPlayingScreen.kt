@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -153,6 +155,14 @@ private fun NowPlayingBody(
     val favorites by actions.favoriteIds.collectAsStateWithLifecycle()
     var showQueue by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
+    val vizContext = androidx.compose.ui.platform.LocalContext.current
+    fun hasMic() = vizContext.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    var showViz by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val micLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> showViz = ok }
+    androidx.compose.runtime.DisposableEffect(showViz) {
+        if (showViz && hasMic()) com.velora.musicplayer.core.playback.VisualizerHub.start()
+        onDispose { com.velora.musicplayer.core.playback.VisualizerHub.stop() }
+    }
 
     // Nothing to show once the queue is cleared.
     LaunchedEffect(state.connected, state.hasMedia) { if (state.connected && !state.hasMedia) onBack() }
@@ -198,6 +208,10 @@ private fun NowPlayingBody(
                     modifier = Modifier.size(28.dp),
                 )
             }
+        }
+        if (showViz) {
+            Spacer(Modifier.height(8.dp))
+            SpectrumBars(Modifier.fillMaxWidth().height(52.dp))
         }
         Spacer(Modifier.height(12.dp))
 
@@ -251,6 +265,9 @@ private fun NowPlayingBody(
                 highlighted = state.sleepRemainingMs != null || state.sleepAtEndOfTrack,
             ) { showSleep = true }
             ToolButton(Icons.Rounded.GraphicEq, stringResource(R.string.np_fx), enabled = true) { onOpenAudioStudio() }
+            ToolButton(Icons.Rounded.Equalizer, stringResource(R.string.np_visualizer), enabled = true, highlighted = showViz) {
+                if (showViz) showViz = false else if (hasMic()) showViz = true else micLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+            }
         }
         Spacer(Modifier.height(8.dp))
     }
@@ -419,5 +436,28 @@ private fun SleepDialog(player: PlayerController, onDismiss: () -> Unit) {
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_close)) } },
+    )
+}
+
+/** Live spectrum bars drawn from [com.velora.musicplayer.core.playback.VisualizerHub]. */
+@Composable
+private fun SpectrumBars(modifier: Modifier = Modifier) {
+    val bands by com.velora.musicplayer.core.playback.VisualizerHub.bands.collectAsStateWithLifecycle()
+    val color = MaterialTheme.colorScheme.primary
+    Box(
+        modifier.drawBehind {
+            val n = bands.size
+            val gap = 3.dp.toPx()
+            val bw = (size.width - gap * (n - 1)) / n
+            bands.forEachIndexed { i, v ->
+                val h = (size.height * v).coerceAtLeast(3.dp.toPx())
+                drawRoundRect(
+                    color.copy(alpha = 0.45f + 0.55f * v),
+                    topLeft = androidx.compose.ui.geometry.Offset(i * (bw + gap), size.height - h),
+                    size = androidx.compose.ui.geometry.Size(bw, h),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(bw / 2f),
+                )
+            }
+        },
     )
 }

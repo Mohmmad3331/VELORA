@@ -6,6 +6,8 @@
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+    <!-- Only for the optional live spectrum (Visualizer): Android requires it to read the output mix. Nothing is recorded. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Playback notification on Android 13+. Playback still works if denied. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

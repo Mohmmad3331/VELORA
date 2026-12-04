@@ -27,8 +27,12 @@ class VeloraPlaybackService : MediaSessionService() {
             .build()
 
         AudioEffectsHub.attach(player.audioSessionId)
+        VisualizerHub.setSession(player.audioSessionId)
         player.addListener(object : androidx.media3.common.Player.Listener {
-            override fun onAudioSessionIdChanged(audioSessionId: Int) = AudioEffectsHub.attach(audioSessionId)
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                AudioEffectsHub.attach(audioSessionId)
+                VisualizerHub.setSession(audioSessionId)
+            }
         })
 
         val launch = packageManager.getLaunchIntentForPackage(packageName)

@@ -377,4 +377,5 @@
     <string name="playlist_set_cover">Use as playlist cover</string>
     <string name="playlist_reset_cover">Reset cover</string>
     <string name="playlist_reorder_hint">Long-press a song and drag to reorder.</string>
+    <string name="np_visualizer">Spectrum</string>
 </resources>
