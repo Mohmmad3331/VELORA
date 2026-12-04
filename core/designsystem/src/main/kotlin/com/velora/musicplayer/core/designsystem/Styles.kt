@@ -126,7 +126,7 @@ private fun styledShape(style: UiStyle, shape: Shape): Shape {
         UiStyle.Classic -> RoundedCornerShape(2.dp)
         UiStyle.Art -> RoundedCornerShape(26.dp, 8.dp, 26.dp, 8.dp)
         UiStyle.Liquid -> RoundedCornerShape(32.dp)
-        UiStyle.Glass -> shape
+        else -> shape
     }
 }
 
