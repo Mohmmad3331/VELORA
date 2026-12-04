@@ -16,10 +16,25 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing comes from environment variables (never from files in the repo):
+    //   VELORA_KEYSTORE (path to .jks), VELORA_KEYSTORE_PASSWORD, VELORA_KEY_ALIAS, VELORA_KEY_PASSWORD
+    // Without them, `assembleRelease` still builds but is signed with the debug key and is NOT publishable.
+    val releaseKeystore = System.getenv("VELORA_KEYSTORE")
+    signingConfigs {
+        if (releaseKeystore != null && file(releaseKeystore).exists()) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("VELORA_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("VELORA_KEY_ALIAS")
+                keyPassword = System.getenv("VELORA_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
-            // Release signing is intentionally not configured yet (see README).
+            // Shrinking stays off until a release build has been verified on a device (Room, Media3 and the native Whisper bridge need keep rules).
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {
