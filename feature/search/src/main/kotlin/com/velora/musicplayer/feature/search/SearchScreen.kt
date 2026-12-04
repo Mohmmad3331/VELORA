@@ -1,5 +1,6 @@
 package com.velora.musicplayer.feature.search
 
+import com.velora.musicplayer.core.designsystem.LocalBottomBarInset
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -71,7 +72,7 @@ fun SearchScreen(
 
     LazyColumn(
         modifier,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp + LocalBottomBarInset.current),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {

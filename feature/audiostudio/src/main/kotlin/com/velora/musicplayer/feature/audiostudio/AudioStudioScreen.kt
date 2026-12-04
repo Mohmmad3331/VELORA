@@ -1,5 +1,7 @@
 package com.velora.musicplayer.feature.audiostudio
 
+import com.velora.musicplayer.core.designsystem.VeloraSwitch
+import com.velora.musicplayer.core.designsystem.LocalBottomBarInset
 import com.velora.musicplayer.core.playback.CustomPreset
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -66,7 +68,7 @@ fun AudioStudioScreen(
     val settings by hub.settings.collectAsStateWithLifecycle()
     val available = caps.equalizer || caps.bassBoost || caps.virtualizer
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 20.dp + LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), onBack)
             Text(stringResource(R.string.fx_title), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
@@ -77,7 +79,7 @@ fun AudioStudioScreen(
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.fx_enable), color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            Switch(checked = settings.enabled, onCheckedChange = hub::setEnabled)
+            VeloraSwitch(checked = settings.enabled, onCheckedChange = hub::setEnabled)
         }
         if (caps.equalizer && caps.presets.isNotEmpty()) {
             Text(stringResource(R.string.fx_presets), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)

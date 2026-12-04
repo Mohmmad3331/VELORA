@@ -1,5 +1,6 @@
 package com.velora.musicplayer.feature.lyrics
 
+import com.velora.musicplayer.core.designsystem.LocalBottomBarInset
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -176,7 +177,7 @@ private fun LyricsBody(
     } else {
         Text(stringResource(R.string.lyrics_unsynced), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
-    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp + LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         itemsIndexed(lines) { index, line ->
             val isActive = index == active
             Text(

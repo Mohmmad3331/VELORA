@@ -110,11 +110,18 @@ fun VeloraTheme(
     style: UiStyle = UiStyle.Glass,
     content: @Composable () -> Unit,
 ) {
-    val scheme = when (style) {
+    val base = when (style) {
         UiStyle.Classic -> paperColors(accent)
         UiStyle.Pixel, UiStyle.Neon -> styledDark(accent, style)
         else -> if (darkTheme) darkColors(accent) else lightColors(accent)
     }
+    // Menus, dialogs, sheets and the drawer take these container roles: let the aurora show through on the frosted styles.
+    val scheme = if (style == UiStyle.Glass || style == UiStyle.Liquid) base.copy(
+        surfaceContainerLow = base.surfaceContainerLow.copy(alpha = 0.90f),
+        surfaceContainer = base.surfaceContainer.copy(alpha = 0.90f),
+        surfaceContainerHigh = base.surfaceContainerHigh.copy(alpha = 0.92f),
+        surfaceContainerHighest = base.surfaceContainerHighest.copy(alpha = 0.94f),
+    ) else base
     CompositionLocalProvider(LocalAccent provides accent, LocalUiStyle provides style) {
         MaterialTheme(
             colorScheme = scheme,

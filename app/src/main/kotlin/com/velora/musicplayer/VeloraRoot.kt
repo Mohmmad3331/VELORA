@@ -312,7 +312,10 @@ private fun VeloraNavHost(container: AppContainer) {
             }
         },
     ) { padding ->
-        val screenModifier = Modifier.padding(padding)
+        val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
+        // Content is NOT cut at the bars: only top/side insets are applied, the bottom inset travels as a local so lists scroll under the glass.
+        val screenModifier = Modifier.padding(start = padding.calculateStartPadding(dir), top = padding.calculateTopPadding(), end = padding.calculateEndPadding(dir))
+        CompositionLocalProvider(com.velora.musicplayer.core.designsystem.LocalBottomBarInset provides padding.calculateBottomPadding()) {
         // Wide screens: keep content to a readable column (Spotify-web style) instead of stretching edge to edge.
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
         androidx.compose.foundation.layout.Box(Modifier.widthIn(max = if (landscape) 960.dp else androidx.compose.ui.unit.Dp.Infinity).fillMaxSize()) {
@@ -458,6 +461,7 @@ private fun VeloraNavHost(container: AppContainer) {
         }
         }
         }
+        } // LocalBottomBarInset
     }
     }
     }

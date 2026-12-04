@@ -366,3 +366,6 @@ private fun WatercolorBackground(modifier: Modifier, dark: Boolean, accent: Acce
         },
     )
 }
+
+/** Height of the floating bottom bars (mini player + dock). Scrollables add it to their bottom content padding so lists flow under the glass instead of being cut flat. */
+val LocalBottomBarInset = androidx.compose.runtime.compositionLocalOf { androidx.compose.ui.unit.Dp.Hairline }

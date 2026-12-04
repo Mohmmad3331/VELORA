@@ -1,5 +1,7 @@
 package com.velora.musicplayer.feature.settings
 
+import com.velora.musicplayer.core.designsystem.VeloraSwitch
+import com.velora.musicplayer.core.designsystem.LocalBottomBarInset
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
@@ -114,7 +116,7 @@ fun SettingsScreen(
         }
     }
 
-    Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp + LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), onBack)
             Text(stringResource(R.string.settings_title), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
@@ -131,7 +133,7 @@ fun SettingsScreen(
                     Text(stringResource(R.string.settings_lyrics_auto), color = MaterialTheme.colorScheme.onSurface)
                     Text(stringResource(R.string.settings_lyrics_auto_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked = lyricsOn, onCheckedChange = viewModel::setLyricsOnline)
+                VeloraSwitch(checked = lyricsOn, onCheckedChange = viewModel::setLyricsOnline)
             }
             if (lyricsOn) {
                 val status = when {
@@ -289,7 +291,7 @@ fun SettingsScreen(
                     Text(stringResource(R.string.settings_collect_stats), color = MaterialTheme.colorScheme.onSurface)
                     Text(stringResource(R.string.settings_collect_stats_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked = collectStats, onCheckedChange = viewModel::setCollectStats)
+                VeloraSwitch(checked = collectStats, onCheckedChange = viewModel::setCollectStats)
             }
             ActionText(stringResource(R.string.settings_clear_history)) {
                 viewModel.clearListeningHistory(); Toast.makeText(context, doneText, Toast.LENGTH_SHORT).show()

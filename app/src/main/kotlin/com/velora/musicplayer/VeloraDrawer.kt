@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.velora.musicplayer.core.designsystem.R
+import com.velora.musicplayer.core.designsystem.glass
 
 /** Hamburger menu: grouped like other music players (listen / library / app). */
 @Composable
@@ -40,7 +41,12 @@ fun VeloraDrawer(
     onLanguage: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.surfaceContainer) {
+    val sheetShape = androidx.compose.foundation.shape.RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
+    ModalDrawerSheet(
+        modifier = Modifier.glass(sheetShape),
+        drawerShape = sheetShape,
+        drawerContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+    ) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp)) {
             Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("V E L O R A", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)

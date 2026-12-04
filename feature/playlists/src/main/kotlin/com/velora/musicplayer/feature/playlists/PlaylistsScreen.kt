@@ -1,5 +1,6 @@
 package com.velora.musicplayer.feature.playlists
 
+import com.velora.musicplayer.core.designsystem.LocalBottomBarInset
 import com.velora.musicplayer.core.designsystem.glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -81,7 +82,7 @@ fun PlaylistsScreen(
 
     LazyColumn(
         modifier,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp + LocalBottomBarInset.current),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

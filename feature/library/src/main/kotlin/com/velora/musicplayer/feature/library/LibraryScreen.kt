@@ -1,5 +1,6 @@
 package com.velora.musicplayer.feature.library
 
+import com.velora.musicplayer.core.designsystem.LocalBottomBarInset
 import com.velora.musicplayer.core.designsystem.glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -96,7 +97,7 @@ fun LibraryScreen(
     LazyVerticalGrid(
         columns = if (tab == LibraryTab.Albums || asGrid) GridCells.Adaptive(150.dp) else GridCells.Fixed(1),
         modifier = modifier,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp + LocalBottomBarInset.current),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

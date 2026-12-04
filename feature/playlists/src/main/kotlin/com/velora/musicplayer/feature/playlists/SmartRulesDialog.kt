@@ -1,5 +1,6 @@
 package com.velora.musicplayer.feature.playlists
 
+import com.velora.musicplayer.core.designsystem.VeloraSwitch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,7 +52,7 @@ fun SmartRulesDialog(target: SmartEditorTarget, onSave: (String, SmartRules) -> 
                 OutlinedTextField(album, { album = it.take(80) }, label = { Text(stringResource(R.string.smart_album)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.smart_fav), color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                    Switch(fav, { fav = it })
+                    VeloraSwitch(fav, { fav = it })
                 }
                 NumberField(minPlays, R.string.smart_min_plays) { minPlays = it }
                 NumberField(days, R.string.smart_added_days) { days = it }
