@@ -370,4 +370,7 @@
     <string name="style_neon_desc">پنل‌های تیره با لوله‌های نئونی روی شبکه‌ی سینت‌ویو.</string>
     <string name="style_classic_desc">کاغذ کاهی، جوهر و قاب‌های دوخطی مثل چاپ ۱۹۰۰.</string>
     <string name="style_art_desc">لکه‌های آبرنگ، بافت کاغذ و لبه‌های دست‌کشیده.</string>
+    <string name="playlist_set_cover">انتخاب به‌عنوان کاور پلی‌لیست</string>
+    <string name="playlist_reset_cover">بازنشانی کاور</string>
+    <string name="playlist_reorder_hint">برای تغییر ترتیب، روی آهنگ نگه دار و بکش.</string>
 </resources>

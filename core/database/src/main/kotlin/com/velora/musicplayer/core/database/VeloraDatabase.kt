@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LyricsEntity::class, SmartPlaylistEntity::class, IgnoredFolderEntity::class,
         OnlineLyricsEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class VeloraDatabase : RoomDatabase() {
@@ -32,8 +32,15 @@ abstract class VeloraDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): VeloraDatabase =
             Room.databaseBuilder(context.applicationContext, VeloraDatabase::class.java, "velora.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
+
+        /** v3: user-chosen playlist cover. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `playlists` ADD COLUMN `coverTrackId` INTEGER")
+            }
+        }
 
         /** v2: adds the LRCLIB online-lyrics cache. Existing data is untouched. */
         val MIGRATION_1_2 = object : Migration(1, 2) {

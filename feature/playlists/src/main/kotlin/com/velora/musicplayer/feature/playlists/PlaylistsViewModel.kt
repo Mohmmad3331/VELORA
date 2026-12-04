@@ -51,6 +51,8 @@ class PlaylistDetailViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun remove(trackId: Long) { viewModelScope.launch { playlists.removeTrack(playlistId, trackId) } }
+    fun reorder(ids: List<Long>) { viewModelScope.launch { playlists.reorder(playlistId, ids) } }
+    fun setCover(trackId: Long?) { viewModelScope.launch { playlists.setCover(playlistId, trackId) } }
 }
 
 class SmartDetailViewModel(private val smart: SmartPlaylistRepository, val id: Long) : ViewModel() {

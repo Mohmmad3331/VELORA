@@ -122,7 +122,7 @@ interface PlaylistDao {
 
     @Query(
         "SELECT p.id AS id, p.name AS name, COUNT(t.id) AS trackCount, COALESCE(SUM(t.durationMs), 0) AS totalDurationMs, " +
-            "(SELECT pt2.trackId FROM playlist_tracks pt2 INNER JOIN tracks t2 ON t2.id = pt2.trackId WHERE pt2.playlistId = p.id ORDER BY pt2.position ASC LIMIT 1) AS artTrackId " +
+            "COALESCE((SELECT id FROM tracks WHERE id = p.coverTrackId), (SELECT pt2.trackId FROM playlist_tracks pt2 INNER JOIN tracks t2 ON t2.id = pt2.trackId WHERE pt2.playlistId = p.id ORDER BY pt2.position ASC LIMIT 1)) AS artTrackId " +
             "FROM playlists p LEFT JOIN playlist_tracks pt ON pt.playlistId = p.id LEFT JOIN tracks t ON t.id = pt.trackId " +
             "GROUP BY p.id ORDER BY p.createdAt DESC"
     )
@@ -142,6 +142,12 @@ interface PlaylistDao {
 
     @Query("DELETE FROM playlist_tracks WHERE playlistId = :id AND trackId = :trackId")
     suspend fun removeTrack(id: Long, trackId: Long)
+
+    @Query("UPDATE playlist_tracks SET position = :position WHERE playlistId = :id AND trackId = :trackId")
+    suspend fun setPosition(id: Long, trackId: Long, position: Int)
+
+    @Query("UPDATE playlists SET coverTrackId = :trackId WHERE id = :id")
+    suspend fun setCover(id: Long, trackId: Long?)
 }
 
 @Dao

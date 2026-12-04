@@ -242,6 +242,7 @@ fun PlaylistDetailScreen(
     val name by viewModel.name.collectAsStateWithLifecycle()
     val tracks by viewModel.tracks.collectAsStateWithLifecycle()
     val removeLabel = stringResource(R.string.playlist_remove_track)
+    val coverLabel = stringResource(R.string.playlist_set_cover)
     TrackListScreen(
         title = name.orEmpty(),
         tracks = tracks,
@@ -249,7 +250,9 @@ fun PlaylistDetailScreen(
         onBack = onBack,
         emptyMessage = stringResource(R.string.playlist_empty_tracks),
         modifier = modifier,
-        extraMenu = { track -> listOf(MenuAction(removeLabel) { viewModel.remove(track.id) }) },
+        extraMenu = { track -> listOf(MenuAction(coverLabel) { viewModel.setCover(track.id) }, MenuAction(removeLabel) { viewModel.remove(track.id) }) },
+        reorder = viewModel::reorder,
+        headerExtra = { androidx.compose.material3.TextButton(onClick = { viewModel.setCover(null) }) { Text(stringResource(R.string.playlist_reset_cover)) } },
     )
 }
 

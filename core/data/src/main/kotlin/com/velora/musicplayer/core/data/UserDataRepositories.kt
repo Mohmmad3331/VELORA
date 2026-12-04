@@ -64,4 +64,11 @@ class PlaylistRepository(private val database: VeloraDatabase) {
     }
 
     suspend fun removeTrack(playlistId: Long, trackId: Long) = dao.removeTrack(playlistId, trackId)
+
+    /** Persists a drag-and-drop order: [orderedTrackIds] is the new top-to-bottom order. */
+    suspend fun reorder(playlistId: Long, orderedTrackIds: List<Long>) = database.withTransaction {
+        orderedTrackIds.forEachIndexed { index, id -> dao.setPosition(playlistId, id, index) }
+    }
+
+    suspend fun setCover(playlistId: Long, trackId: Long?) = dao.setCover(playlistId, trackId)
 }

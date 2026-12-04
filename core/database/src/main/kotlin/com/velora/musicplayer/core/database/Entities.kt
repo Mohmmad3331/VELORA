@@ -28,6 +28,8 @@ data class PlaylistEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val createdAt: Long,
+    /** Track whose artwork is the playlist cover; null = first track. */
+    val coverTrackId: Long? = null,
 )
 
 @Entity(

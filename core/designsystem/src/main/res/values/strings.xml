@@ -374,4 +374,7 @@
     <string name="style_neon_desc">Dark panels with glowing tubes over a synthwave grid.</string>
     <string name="style_classic_desc">Parchment, ink and double-ruled frames like a 1900 print.</string>
     <string name="style_art_desc">Watercolour washes, paper grain and hand-drawn edges.</string>
+    <string name="playlist_set_cover">Use as playlist cover</string>
+    <string name="playlist_reset_cover">Reset cover</string>
+    <string name="playlist_reorder_hint">Long-press a song and drag to reorder.</string>
 </resources>

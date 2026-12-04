@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -43,9 +47,16 @@ fun TrackListScreen(
     modifier: Modifier = Modifier,
     extraMenu: (Track) -> List<MenuAction> = { emptyList() },
     headerExtra: @Composable (() -> Unit)? = null,
+    /** When set, rows can be long-pressed and dragged; called with the new order of track ids on drop. */
+    reorder: ((List<Long>) -> Unit)? = null,
 ) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var order by androidx.compose.runtime.remember(tracks) { androidx.compose.runtime.mutableStateOf(tracks) }
+    var dragId by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Long?>(null) }
+    var dragOffset by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     LazyColumn(
         modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -101,8 +112,57 @@ fun TrackListScreen(
             }
         }
         if (tracks != null) {
-            itemsIndexed(tracks, key = { _, t -> t.id }) { index, track ->
-                TrackRow(track, actions, onClick = { actions.play(tracks, index) }, extraMenu = extraMenu(track))
+            if (reorder != null && tracks.size > 1) {
+                item {
+                    Text(
+                        stringResource(R.string.playlist_reorder_hint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+            val shown = order ?: tracks
+            val hasHint = reorder != null && tracks.size > 1
+            val headerCount = 1 + (if (hasHint) 1 else 0)
+            itemsIndexed(shown, key = { _, t -> t.id }) { index, track ->
+                val dragging = dragId == track.id
+                val rowModifier = if (reorder == null) Modifier else Modifier
+                    .then(if (dragging) Modifier else Modifier.animateItem())
+                    .zIndex(if (dragging) 1f else 0f)
+                    .graphicsLayer {
+                        translationY = if (dragging) dragOffset else 0f
+                        scaleX = if (dragging) 1.03f else 1f
+                        scaleY = if (dragging) 1.03f else 1f
+                    }
+                    .pointerInput(track.id) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { dragId = track.id; dragOffset = 0f },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                dragOffset += amount.y
+                                val list = order ?: return@detectDragGesturesAfterLongPress
+                                val cur = list.indexOfFirst { it.id == track.id }
+                                val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == cur + headerCount }
+                                if (cur >= 0 && info != null) {
+                                    val target = when {
+                                        dragOffset > info.size / 2f && cur < list.lastIndex -> cur + 1
+                                        dragOffset < -info.size / 2f && cur > 0 -> cur - 1
+                                        else -> cur
+                                    }
+                                    if (target != cur) {
+                                        order = list.toMutableList().apply { add(target, removeAt(cur)) }
+                                        dragOffset += (if (target > cur) -1f else 1f) * info.size
+                                    }
+                                }
+                            },
+                            onDragEnd = {
+                                dragId = null; dragOffset = 0f
+                                order?.let { reorder?.invoke(it.map { t -> t.id }) }
+                            },
+                            onDragCancel = { dragId = null; dragOffset = 0f },
+                        )
+                    }
+                TrackRow(track, actions, onClick = { actions.play(shown, index) }, modifier = rowModifier, extraMenu = extraMenu(track))
             }
         }
     }
