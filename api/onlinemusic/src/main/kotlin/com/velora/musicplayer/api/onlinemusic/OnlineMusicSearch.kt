@@ -65,7 +65,7 @@ class OnlineMusicSearch(private val appName: String = "VELORA") {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     if (!o.optBoolean("is_streamable", true) || o.optBoolean("is_stream_gated", false) || o.optBoolean("is_unlisted", false)) continue
-                    val id = o.optString("id").ifBlank { continue }
+                    val id = o.optString("id"); if (id.isBlank()) continue
                     val art = o.optJSONObject("artwork")
                     out += OnlineTrack(
                         source = "audius", sourceId = id,
@@ -93,7 +93,7 @@ class OnlineMusicSearch(private val appName: String = "VELORA") {
         val out = ArrayList<OnlineTrack>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val preview = o.optString("preview").ifBlank { continue }
+            val preview = o.optString("preview"); if (preview.isBlank()) continue
             val album = o.optJSONObject("album")
             out += OnlineTrack(
                 source = "deezer", sourceId = o.optLong("id").toString(),
@@ -114,7 +114,7 @@ class OnlineMusicSearch(private val appName: String = "VELORA") {
         val out = ArrayList<OnlineTrack>()
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val preview = o.optString("previewUrl").ifBlank { continue }
+            val preview = o.optString("previewUrl"); if (preview.isBlank()) continue
             out += OnlineTrack(
                 source = "itunes", sourceId = o.optLong("trackId").toString(),
                 title = o.optString("trackName"), artist = o.optString("artistName"), album = o.optString("collectionName"),
