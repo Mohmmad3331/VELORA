@@ -34,3 +34,14 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk VELORA-debug.apk
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest VELORA-debug.apk --title "VELORA (latest debug build)" --notes "Debug APK built from commit ${GITHUB_SHA}. Not release-signed." --prerelease
+      - name: Build release APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: gradle :app:assembleRelease --stacktrace
+      - name: Publish release APK to Releases
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/*.apk VELORA-release.apk
+          gh release delete release --cleanup-tag --yes || true
+          gh release create release VELORA-release.apk --title "VELORA (release build)" --notes "Release-variant APK built from commit ${GITHUB_SHA}. Signed with the debug key unless the signing secrets are configured, so it installs over the debug build."
