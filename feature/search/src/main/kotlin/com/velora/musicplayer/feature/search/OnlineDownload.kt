@@ -18,7 +18,7 @@ internal fun downloadOnlineTrack(context: Context, track: OnlineTrack, startedMe
             .setTitle(name)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_MUSIC, "VELORA/$name")
-            .allowScanningByMediaScanner()
+        request.allowScanningByMediaScanner()
         context.getSystemService(DownloadManager::class.java).enqueue(request)
         Toast.makeText(context, startedMessage, Toast.LENGTH_SHORT).show()
     } catch (e: Exception) {
