@@ -2,6 +2,9 @@ package com.velora.musicplayer.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.velora.musicplayer.api.onlinemusic.OnlineMusicSearch
+import com.velora.musicplayer.core.common.OnlineTrack
+import kotlinx.coroutines.flow.flow
 import com.velora.musicplayer.core.common.AlbumSummary
 import com.velora.musicplayer.core.common.ArtistSummary
 import com.velora.musicplayer.core.common.Track
@@ -29,11 +32,18 @@ data class SearchResults(
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty()
 }
 
+sealed interface OnlineState {
+    data object Idle : OnlineState
+    data object Loading : OnlineState
+    data class Done(val tracks: List<OnlineTrack>, val failed: List<String>, val offline: Boolean) : OnlineState
+}
+
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class SearchViewModel(
     private val library: LibraryRepository,
     private val settings: SettingsRepository,
     stats: StatsRepository,
+    private val onlineSearch: OnlineMusicSearch,
 ) : ViewModel() {
     val query = MutableStateFlow("")
 
@@ -48,6 +58,20 @@ class SearchViewModel(
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
+
+    /** Online catalogues (Audius, Deezer, iTunes); only the typed text leaves the device. */
+    val online: StateFlow<OnlineState> = query
+        .debounce(600)
+        .flatMapLatest { q ->
+            flow {
+                val text = q.trim()
+                if (text.length < 2) { emit(OnlineState.Idle); return@flow }
+                emit(OnlineState.Loading)
+                val r = onlineSearch.search(text)
+                emit(OnlineState.Done(r.tracks, r.failedSources, r.offline))
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineState.Idle)
 
     val history: StateFlow<List<String>> = settings.searchHistory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

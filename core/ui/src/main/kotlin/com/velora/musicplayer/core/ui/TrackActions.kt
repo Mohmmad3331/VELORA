@@ -47,6 +47,7 @@ class TrackActions(
     }
 
     fun toggleFavorite(trackId: Long) {
+        if (trackId < 0) return // online songs aren't part of the library
         scope.launch { favorites.toggle(trackId) }
     }
 

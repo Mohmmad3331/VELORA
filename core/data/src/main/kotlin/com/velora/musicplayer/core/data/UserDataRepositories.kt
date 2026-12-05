@@ -35,7 +35,7 @@ class StatsRepository(
 
     /** No-op when the user turned listening history off. */
     suspend fun recordPlay(trackId: Long) {
-        if (!settings.collectStatsNow()) return
+        if (trackId < 0 || !settings.collectStatsNow()) return // negative ids are streamed online songs
         database.withTransaction {
             dao.ensure(PlayStatEntity(trackId, 0, 0))
             dao.bump(trackId, System.currentTimeMillis())

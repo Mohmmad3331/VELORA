@@ -2,6 +2,7 @@ package com.velora.musicplayer.feature.search
 
 import com.velora.musicplayer.core.designsystem.LocalBottomBarInset
 import androidx.compose.foundation.clickable
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,6 +65,7 @@ fun SearchScreen(
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val online by viewModel.online.collectAsStateWithLifecycle()
     val topArtists by viewModel.topArtists.collectAsStateWithLifecycle()
     val mostPlayed by viewModel.mostPlayed.collectAsStateWithLifecycle()
     val recentlyAdded by viewModel.recentlyAdded.collectAsStateWithLifecycle()
@@ -155,6 +158,7 @@ fun SearchScreen(
 
         if (results.isEmpty) {
             item { Text(stringResource(R.string.search_no_results, query.trim()), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 24.dp)) }
+            onlineSection(online, actions, query, viewModel)
             return@LazyColumn
         }
 
@@ -192,6 +196,62 @@ fun SearchScreen(
             item { SectionHeader(stringResource(R.string.search_songs)) }
             itemsIndexed(results.songs, key = { _, t -> "s${t.id}" }) { index, track ->
                 TrackRow(track, actions, onClick = { viewModel.remember(query); actions.play(results.songs, index) })
+            }
+        }
+        onlineSection(online, actions, query, viewModel)
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.onlineSection(
+    state: OnlineState,
+    actions: TrackActions,
+    query: String,
+    viewModel: SearchViewModel,
+) {
+    item { SectionHeader(stringResource(R.string.search_online_title)) }
+    when (state) {
+        OnlineState.Idle -> Unit
+        OnlineState.Loading -> item {
+            Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.search_online_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        is OnlineState.Done -> {
+            if (state.tracks.isEmpty()) {
+                item {
+                    val msg = if (state.offline) R.string.search_online_offline else R.string.search_online_none
+                    Text(stringResource(msg), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+                }
+            } else {
+                itemsIndexed(state.tracks, key = { _, t -> "on${t.id}" }) { index, item ->
+                    val track = androidx.compose.runtime.remember(item) { item.toTrack() }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .clickable { viewModel.remember(query); actions.play(state.tracks.map { it.toTrack() }, index) }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TrackArtwork(track.id, track.title, Modifier.size(52.dp), cornerRadius = 12.dp, sizePx = 160)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(item.title, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(item.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                item.source.replaceFirstChar { it.uppercase() } + " · " + stringResource(if (item.isPreview) R.string.search_online_preview else R.string.search_online_full),
+                                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                        Icon(
+                            Icons.Rounded.PlaylistAdd, stringResource(R.string.search_online_queue),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { actions.player.addToQueue(track) }.padding(8.dp),
+                        )
+                    }
+                }
+                if (state.failed.isNotEmpty()) item {
+                    Text(stringResource(R.string.search_online_failed, state.failed.joinToString(", ")), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
     }

@@ -57,6 +57,7 @@ dependencies {
     implementation(project(":feature:home"))
     implementation(project(":feature:library"))
     implementation(project(":feature:search"))
+    implementation(project(":api:onlinemusic"))
     implementation(project(":feature:playlists"))
     implementation(project(":feature:nowplaying"))
     implementation(project(":feature:settings"))

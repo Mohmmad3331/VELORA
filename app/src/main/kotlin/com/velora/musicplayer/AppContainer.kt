@@ -40,6 +40,7 @@ class AppContainer(private val context: Context) {
     val database: VeloraDatabase = VeloraDatabase.create(context)
     val settings = SettingsRepository(context)
     val artwork: ArtworkSource = MediaStoreArtworkSource(context)
+    val onlineMusic = com.velora.musicplayer.api.onlinemusic.OnlineMusicSearch()
 
     val favorites = FavoritesRepository(database)
     val stats = StatsRepository(database, settings)

@@ -19,6 +19,10 @@ class MediaStoreArtworkSource(context: Context) : ArtworkSource {
     private val misses = HashSet<String>()
 
     override suspend fun load(trackId: Long, sizePx: Int): Bitmap? {
+        if (trackId < 0) {
+            val url = com.velora.musicplayer.core.common.OnlineRegistry.get(trackId)?.artworkUrl ?: return null
+            return com.velora.musicplayer.core.common.UrlBitmaps.load(url, sizePx)
+        }
         val key = "$trackId@$sizePx"
         cache.get(key)?.let { return it }
         if (synchronized(misses) { key in misses }) return null

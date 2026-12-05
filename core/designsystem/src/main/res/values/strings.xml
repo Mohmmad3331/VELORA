@@ -82,7 +82,15 @@
     <string name="search_recently_added">Recently added</string>
     <string name="search_clear_history">Clear</string>
     <string name="search_no_results">No results for “%s”</string>
-    <string name="search_online_note">Online search isn\'t set up yet. Results come from your own library.</string>
+    <string name="search_online_note">Also searches Audius, Deezer and iTunes online. Only the text you type is sent.</string>
+    <string name="search_online_title">Online results</string>
+    <string name="search_online_loading">Searching online…</string>
+    <string name="search_online_none">Nothing found online.</string>
+    <string name="search_online_offline">No internet connection.</string>
+    <string name="search_online_full">Full song</string>
+    <string name="search_online_preview">30 s preview</string>
+    <string name="search_online_queue">Add to queue</string>
+    <string name="search_online_failed">Unavailable right now: %s</string>
     <string name="search_start">Type to search your library</string>
     <string name="search_songs">Songs</string>
 

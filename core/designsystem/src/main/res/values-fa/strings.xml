@@ -79,7 +79,15 @@
     <string name="search_recently_added">تازه اضافه‌شده‌ها</string>
     <string name="search_clear_history">پاک‌کردن</string>
     <string name="search_no_results">نتیجه‌ای برای «%s» پیدا نشد</string>
-    <string name="search_online_note">جست‌وجوی آنلاین هنوز راه‌اندازی نشده است. نتایج فقط از کتابخانه خودت می‌آیند.</string>
+    <string name="search_online_note">همزمان در Audius، Deezer و iTunes هم جست‌وجو می‌شود. فقط متنی که می‌نویسی ارسال می‌شود.</string>
+    <string name="search_online_title">نتایج آنلاین</string>
+    <string name="search_online_loading">در حال جست‌وجوی آنلاین…</string>
+    <string name="search_online_none">چیزی آنلاین پیدا نشد.</string>
+    <string name="search_online_offline">اینترنت وصل نیست.</string>
+    <string name="search_online_full">آهنگ کامل</string>
+    <string name="search_online_preview">نمونه ۳۰ ثانیه‌ای</string>
+    <string name="search_online_queue">افزودن به صف</string>
+    <string name="search_online_failed">فعلاً در دسترس نیست: %s</string>
     <string name="search_start">برای جست‌وجو در کتابخانه تایپ کن</string>
     <string name="search_songs">آهنگ‌ها</string>
 

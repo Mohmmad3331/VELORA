@@ -360,7 +360,7 @@ private fun VeloraNavHost(container: AppContainer) {
             }
             composable(Routes.SEARCH) {
                 val vm: SearchViewModel = viewModel(factory = viewModelFactory {
-                    initializer { SearchViewModel(container.library, container.settings, container.stats) }
+                    initializer { SearchViewModel(container.library, container.settings, container.stats, container.onlineMusic) }
                 })
                 SearchScreen(vm, container.actions, openCollection, screenModifier)
             }
