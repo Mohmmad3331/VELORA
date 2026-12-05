@@ -33,6 +33,7 @@ class OnlineMusicSearch(private val appName: String = "VELORA") {
             "Audius" to async(Dispatchers.IO) { runCatching { audius(q, perSource) } },
             "Deezer" to async(Dispatchers.IO) { runCatching { deezer(q, perSource) } },
             "iTunes" to async(Dispatchers.IO) { runCatching { itunes(q, perSource) } },
+            "Archive" to async(Dispatchers.IO) { runCatching { archive(q) } },
         )
         val lists = ArrayList<List<OnlineTrack>>()
         val failed = ArrayList<String>()
@@ -270,6 +271,41 @@ class OnlineMusicSearch(private val appName: String = "VELORA") {
                 artworkUrl = o.optString("artworkUrl100").ifBlank { null }?.replace("100x100bb", "400x400bb"),
                 streamUrl = preview, isPreview = true,
             )
+        }
+        return out
+    }
+
+    // ---- Internet Archive (Creative Commons / public-domain audio, free to download) --------------
+
+    private fun archive(q: String): List<OnlineTrack> {
+        val clean = q.replace(Regex("[^\\p{L}\\p{N} ]"), " ").trim()
+        if (clean.isBlank()) return emptyList()
+        val query = "($clean) AND mediatype:audio AND (licenseurl:*creativecommons.org* OR licenseurl:*publicdomain*)"
+        val url = "https://archive.org/advancedsearch.php?q=${enc(query)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=date&fl[]=licenseurl&rows=5&sort[]=downloads+desc&output=json"
+        val docs = json(get(url)).optJSONObject("response")?.optJSONArray("docs") ?: return emptyList()
+        val out = ArrayList<OnlineTrack>()
+        for (i in 0 until docs.length()) {
+            val d = docs.optJSONObject(i) ?: continue
+            val id = d.optString("identifier")
+            if (id.isBlank() || d.optString("licenseurl").isBlank()) continue
+            val files = try { json(get("https://archive.org/metadata/${enc(id)}")).optJSONArray("files") } catch (e: IOException) { null } ?: continue
+            val itemTitle = d.optString("title")
+            val creator = d.optString("creator")
+            var taken = 0
+            for (k in 0 until files.length()) {
+                val f = files.optJSONObject(k) ?: continue
+                val name = f.optString("name")
+                if (!name.endsWith(".mp3", ignoreCase = true) || f.optString("source") == "derivative" && name.contains("_64kb", true)) continue
+                val fileUrl = "https://archive.org/download/${enc(id)}/" + name.split('/').joinToString("/") { enc(it).replace("+", "%20") }
+                val len = f.optString("length").toDoubleOrNull() ?: 0.0
+                out += OnlineTrack(
+                    "archive", "$id/$name", f.optString("title").ifBlank { name.substringBeforeLast('.') },
+                    f.optString("creator").ifBlank { creator }, itemTitle,
+                    (len * 1000).toLong(), "https://archive.org/services/img/${enc(id)}", fileUrl, false,
+                    d.optString("date").take(10), fileUrl,
+                )
+                if (++taken >= 6) break
+            }
         }
         return out
     }
