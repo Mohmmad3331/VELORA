@@ -397,4 +397,9 @@
     <string name="playlist_reset_cover">Reset cover</string>
     <string name="playlist_reorder_hint">Long-press a song and drag to reorder.</string>
     <string name="np_visualizer">Spectrum</string>
+    <string name="artist_newest_first">All songs, newest first</string>
+    <string name="artist_download">Download</string>
+    <string name="artist_download_started">Download started — it will appear in Music/VELORA</string>
+    <string name="artist_download_failed">This song can\'t be downloaded</string>
+    <string name="artist_no_download_note">Downloads are only offered for songs the artist allows (some Audius tracks). Deezer and iTunes provide 30-second previews for streaming only.</string>
 </resources>

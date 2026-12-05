@@ -13,6 +13,9 @@ import java.net.UnknownHostException
 
 data class OnlineSearchResult(val tracks: List<OnlineTrack>, val failedSources: List<String>, val offline: Boolean)
 
+/** An artist found online; [refs] maps source name to that source's artist id so one profile can merge several catalogues. */
+data class OnlineArtist(val name: String, val imageUrl: String?, val refs: Map<String, String>)
+
 /**
  * Free, key-less music search across several catalogues, queried in parallel:
  *  - Audius: independent artists, full-length streaming
@@ -21,6 +24,8 @@ data class OnlineSearchResult(val tracks: List<OnlineTrack>, val failedSources: 
  * Only the search text is sent. A source that fails never blocks the others.
  */
 class OnlineMusicSearch(private val appName: String = "VELORA") {
+    private companion object { val AUDIUS_HOSTS = listOf("https://api.audius.co", "https://discoveryprovider.audius.co") }
+
 
     suspend fun search(query: String, perSource: Int = 12): OnlineSearchResult = coroutineScope {
         val q = query.trim()
@@ -49,6 +54,149 @@ class OnlineMusicSearch(private val appName: String = "VELORA") {
             i++
         }
         OnlineSearchResult(merged, failed, offline == jobs.size)
+    }
+
+    suspend fun searchArtists(query: String): List<OnlineArtist> = coroutineScope {
+        val q = query.trim()
+        val jobs = listOf(
+            async(Dispatchers.IO) { runCatching { deezerArtists(q) } },
+            async(Dispatchers.IO) { runCatching { audiusArtists(q) } },
+            async(Dispatchers.IO) { runCatching { itunesArtists(q) } },
+        )
+        val byName = LinkedHashMap<String, OnlineArtist>()
+        for (job in jobs) for (a in job.await().getOrDefault(emptyList())) {
+            val k = a.name.lowercase().filter { it.isLetterOrDigit() }
+            if (k.isEmpty()) continue
+            val old = byName[k]
+            byName[k] = if (old == null) a else old.copy(imageUrl = old.imageUrl ?: a.imageUrl, refs = old.refs + a.refs)
+        }
+        byName.values.toList().take(8)
+    }
+
+    /** Every song of [artist] from all linked catalogues, newest release first. Full-length sources win duplicates. */
+    suspend fun artistTracks(artist: OnlineArtist): List<OnlineTrack> = coroutineScope {
+        val jobs = artist.refs.map { (source, id) ->
+            async(Dispatchers.IO) {
+                runCatching {
+                    when (source) {
+                        "audius" -> audiusTracks(id)
+                        "deezer" -> deezerTracks(id)
+                        "itunes" -> itunesTracks(id)
+                        else -> emptyList()
+                    }
+                }.getOrDefault(emptyList())
+            }
+        }
+        val order = listOf("audius", "deezer", "itunes")
+        val all = jobs.flatMap { it.await() }.sortedBy { order.indexOf(it.source) }
+        val seen = HashSet<String>()
+        // The key drops "(feat. …)"/"- remastered" style suffixes so a single and its album copy collapse to one row.
+        all.filter { seen.add(titleKey(it)) }.sortedByDescending { it.releaseDate.ifBlank { "0000" } }
+    }
+
+    private fun titleKey(t: OnlineTrack) = t.title.lowercase().replace(Regex("[\\(\\[].*?[\\)\\]]"), "").replace(Regex("\\s-\\s.*"), "").filter { it.isLetterOrDigit() }
+
+    private fun deezerArtists(q: String): List<OnlineArtist> {
+        val arr = json(get("https://api.deezer.com/search/artist?q=${enc(q)}&limit=6")).optJSONArray("data") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            OnlineArtist(o.optString("name"), o.optString("picture_big").ifBlank { null }, mapOf("deezer" to o.optLong("id").toString()))
+        }
+    }
+
+    private fun itunesArtists(q: String): List<OnlineArtist> {
+        val arr = json(get("https://itunes.apple.com/search?term=${enc(q)}&media=music&entity=musicArtist&limit=6")).optJSONArray("results") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val id = o.optLong("artistId", 0L)
+            if (id == 0L) null else OnlineArtist(o.optString("artistName"), null, mapOf("itunes" to id.toString()))
+        }
+    }
+
+    private fun audiusArtists(q: String): List<OnlineArtist> {
+        val arr = audiusGet("/v1/users/search?query=${enc(q)}&limit=6").first.optJSONArray("data") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            if (o.optInt("track_count", 1) <= 0) return@mapNotNull null
+            val pic = o.optJSONObject("profile_picture")
+            OnlineArtist(o.optString("name"), pic?.optString("480x480")?.ifBlank { null } ?: pic?.optString("150x150")?.ifBlank { null }, mapOf("audius" to o.optString("id")))
+        }
+    }
+
+    private fun deezerTracks(artistId: String): List<OnlineTrack> {
+        val albums = json(get("https://api.deezer.com/artist/$artistId/albums?limit=100")).optJSONArray("data") ?: return emptyList()
+        val list = (0 until albums.length()).mapNotNull { albums.optJSONObject(it) }
+            .sortedByDescending { it.optString("release_date") }.take(20)
+        val out = ArrayList<OnlineTrack>()
+        for (a in list) {
+            val tracks = try { json(get("https://api.deezer.com/album/${a.optLong("id")}/tracks?limit=100")).optJSONArray("data") } catch (e: IOException) { null } ?: continue
+            for (i in 0 until tracks.length()) {
+                val o = tracks.optJSONObject(i) ?: continue
+                val preview = o.optString("preview")
+                if (preview.isBlank()) continue
+                out += OnlineTrack(
+                    "deezer", o.optLong("id").toString(), o.optString("title"), o.optJSONObject("artist")?.optString("name").orEmpty(),
+                    a.optString("title"), o.optLong("duration", 30L) * 1000L, a.optString("cover_big").ifBlank { null }, preview, true,
+                    a.optString("release_date").take(10),
+                )
+            }
+        }
+        return out
+    }
+
+    private fun itunesTracks(artistId: String): List<OnlineTrack> {
+        val arr = json(get("https://itunes.apple.com/lookup?id=$artistId&entity=song&limit=200")).optJSONArray("results") ?: return emptyList()
+        val out = ArrayList<OnlineTrack>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (o.optString("wrapperType") != "track") continue
+            val preview = o.optString("previewUrl")
+            if (preview.isBlank()) continue
+            out += OnlineTrack(
+                "itunes", o.optLong("trackId").toString(), o.optString("trackName"), o.optString("artistName"), o.optString("collectionName"),
+                o.optLong("trackTimeMillis", 30_000L), o.optString("artworkUrl100").ifBlank { null }?.replace("100x100bb", "400x400bb"), preview, true,
+                o.optString("releaseDate").take(10),
+            )
+        }
+        return out
+    }
+
+    private fun audiusTracks(userId: String): List<OnlineTrack> {
+        val (root, host) = audiusGet("/v1/users/$userId/tracks?limit=100&sort=date")
+        return parseAudiusTracks(root.optJSONArray("data"), host)
+    }
+
+    private fun audiusGet(path: String): Pair<JSONObject, String> {
+        var last: IOException? = null
+        val sep = if ('?' in path) "&" else "?"
+        for (host in AUDIUS_HOSTS) {
+            try { return json(get("$host$path${sep}app_name=${enc(appName)}")) to host } catch (e: IOException) { last = e }
+        }
+        throw last ?: IOException("Audius unavailable")
+    }
+
+    private fun parseAudiusTracks(arr: org.json.JSONArray?, host: String): List<OnlineTrack> {
+        if (arr == null) return emptyList()
+        val out = ArrayList<OnlineTrack>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            if (!o.optBoolean("is_streamable", true) || o.optBoolean("is_stream_gated", false) || o.optBoolean("is_unlisted", false)) continue
+            val id = o.optString("id"); if (id.isBlank()) continue
+            val art = o.optJSONObject("artwork")
+            val dl = o.optJSONObject("download")
+            // Offer saving only when the artist enabled downloads and it isn't follow/purchase gated.
+            val downloadable = (o.optBoolean("is_downloadable", false) || dl?.optBoolean("is_downloadable", false) == true) &&
+                dl?.optBoolean("requires_follow", false) != true && !o.optBoolean("is_download_gated", false)
+            val date = (o.optString("release_date").ifBlank { o.optString("created_at") }).take(10)
+            val stream = "$host/v1/tracks/$id/stream?app_name=${enc(appName)}"
+            out += OnlineTrack(
+                "audius", id, o.optString("title"), o.optJSONObject("user")?.optString("name").orEmpty(), "",
+                o.optLong("duration", 0L) * 1000L,
+                art?.optString("480x480")?.ifBlank { null } ?: art?.optString("150x150")?.ifBlank { null },
+                stream, false, date, if (downloadable) "$host/v1/tracks/$id/download?app_name=${enc(appName)}" else null,
+            )
+        }
+        return out
     }
 
     private fun key(t: OnlineTrack) = (t.title + "|" + t.artist).lowercase().filter { it.isLetterOrDigit() }

@@ -21,6 +21,10 @@ data class OnlineTrack(
     val streamUrl: String,
     /** True when the source only offers a short (about 30 s) sample. */
     val isPreview: Boolean,
+    /** yyyy-MM-dd (or empty when unknown); used to list a discography newest first. */
+    val releaseDate: String = "",
+    /** Set only when the artist/source explicitly allows saving the full file. */
+    val downloadUrl: String? = null,
 ) {
     /** Stable negative id so online songs flow through the same queue/UI code as library tracks (never collides with MediaStore ids). */
     val id: Long get() = -((("$source:$sourceId").hashCode().toLong() and 0x7FFFFFFFL) + 1L)

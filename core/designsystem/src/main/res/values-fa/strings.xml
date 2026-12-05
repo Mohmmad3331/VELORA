@@ -393,4 +393,9 @@
     <string name="playlist_reset_cover">بازنشانی کاور</string>
     <string name="playlist_reorder_hint">برای تغییر ترتیب، روی آهنگ نگه دار و بکش.</string>
     <string name="np_visualizer">طیف صدا</string>
+    <string name="artist_newest_first">همه آهنگ‌ها، از جدید به قدیم</string>
+    <string name="artist_download">دانلود</string>
+    <string name="artist_download_started">دانلود شروع شد — در پوشه Music/VELORA ذخیره می‌شود</string>
+    <string name="artist_download_failed">این آهنگ قابل دانلود نیست</string>
+    <string name="artist_no_download_note">دانلود فقط برای آهنگ‌هایی است که خود هنرمند اجازه داده (بعضی آهنگ‌های Audius). Deezer و iTunes فقط نمونه‌ی ۳۰ ثانیه‌ای برای پخش آنلاین می‌دهند.</string>
 </resources>

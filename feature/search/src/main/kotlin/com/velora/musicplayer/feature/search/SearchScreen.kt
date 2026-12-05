@@ -2,6 +2,11 @@ package com.velora.musicplayer.feature.search
 
 import com.velora.musicplayer.core.designsystem.LocalBottomBarInset
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Download
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -69,6 +74,13 @@ fun SearchScreen(
     val topArtists by viewModel.topArtists.collectAsStateWithLifecycle()
     val mostPlayed by viewModel.mostPlayed.collectAsStateWithLifecycle()
     val recentlyAdded by viewModel.recentlyAdded.collectAsStateWithLifecycle()
+    val artistOpen by viewModel.openArtist.collectAsStateWithLifecycle()
+    val discography by viewModel.discography.collectAsStateWithLifecycle()
+    if (artistOpen != null) {
+        androidx.activity.compose.BackHandler { viewModel.closeArtist() }
+        ArtistPage(artistOpen!!, discography, actions, { viewModel.closeArtist() }, modifier)
+        return
+    }
     val focus = LocalFocusManager.current
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (query.isEmpty()) runCatching { requester.requestFocus() } }
@@ -219,6 +231,21 @@ private fun androidx.compose.foundation.lazy.LazyListScope.onlineSection(
             }
         }
         is OnlineState.Done -> {
+            if (state.artists.isNotEmpty()) {
+                item(key = "online-artists") {
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        items(state.artists, key = { it.name + it.refs.keys.joinToString() }) { artist ->
+                            Column(
+                                Modifier.width(84.dp).clip(RoundedCornerShape(14.dp)).clickable { viewModel.remember(query); viewModel.openArtist(artist) }.padding(4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                UrlImage(artist.imageUrl, artist.name, Modifier.size(72.dp), cornerRadius = 36.dp)
+                                Text(artist.name, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            }
+                        }
+                    }
+                }
+            }
             if (state.tracks.isEmpty()) {
                 item {
                     val msg = if (state.offline) R.string.search_online_offline else R.string.search_online_none
@@ -251,6 +278,111 @@ private fun androidx.compose.foundation.lazy.LazyListScope.onlineSection(
                 }
                 if (state.failed.isNotEmpty()) item {
                     Text(stringResource(R.string.search_online_failed, state.failed.joinToString(", ")), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+/** Remote image with a letter fallback while loading or when missing. */
+@Composable
+internal fun UrlImage(url: String?, label: String, modifier: Modifier, cornerRadius: androidx.compose.ui.unit.Dp) {
+    val bitmap by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, url) {
+        value = url?.let { com.velora.musicplayer.core.common.UrlBitmaps.load(it, 300)?.asImageBitmap() }
+    }
+    androidx.compose.foundation.layout.Box(
+        modifier.clip(RoundedCornerShape(cornerRadius)).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        val b = bitmap
+        if (b != null) androidx.compose.foundation.Image(b, label, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        else Text(label.take(1).uppercase(), color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun ArtistPage(
+    artist: com.velora.musicplayer.api.onlinemusic.OnlineArtist,
+    state: DiscographyState,
+    actions: TrackActions,
+    onBack: () -> Unit,
+    modifier: Modifier,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val started = stringResource(R.string.artist_download_started)
+    val failed = stringResource(R.string.artist_download_failed)
+    LazyColumn(
+        modifier,
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp + LocalBottomBarInset.current),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back),
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onBack).padding(8.dp),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    UrlImage(artist.imageUrl, artist.name, Modifier.size(88.dp), cornerRadius = 44.dp)
+                    Column(Modifier.padding(start = 16.dp)) {
+                        Text(artist.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                        Text(stringResource(R.string.artist_newest_first), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+        when (state) {
+            DiscographyState.Loading -> item {
+                Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.search_online_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            is DiscographyState.Ready -> {
+                if (state.tracks.isEmpty()) item { Text(stringResource(R.string.search_online_none), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                var lastYear = ""
+                state.tracks.forEachIndexed { index, song ->
+                    val year = song.releaseDate.take(4)
+                    if (year != lastYear) {
+                        lastYear = year
+                        val label = year.ifBlank { "—" }
+                        item(key = "y$index$label") { SectionHeader(label) }
+                    }
+                    item(key = "t${song.id}") {
+                        val track = androidx.compose.runtime.remember(song) { song.toTrack() }
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .clickable { actions.play(state.tracks.map { it.toTrack() }, index) }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TrackArtwork(track.id, track.title, Modifier.size(52.dp), cornerRadius = 12.dp, sizePx = 160)
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(song.title, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    listOf(song.album, song.releaseDate).filter { it.isNotBlank() }.joinToString(" · "),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    song.source.replaceFirstChar { it.uppercase() } + " · " + stringResource(if (song.isPreview) R.string.search_online_preview else R.string.search_online_full),
+                                    color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                            if (song.downloadUrl != null) Icon(
+                                Icons.Rounded.Download, stringResource(R.string.artist_download),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { downloadOnlineTrack(context, song, started, failed) }.padding(8.dp),
+                            )
+                            Icon(
+                                Icons.Rounded.PlaylistAdd, stringResource(R.string.search_online_queue),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.clip(RoundedCornerShape(20.dp)).clickable { actions.player.addToQueue(track) }.padding(8.dp),
+                            )
+                        }
+                    }
+                }
+                if (state.tracks.isNotEmpty() && state.tracks.none { it.downloadUrl != null }) item {
+                    Text(stringResource(R.string.artist_no_download_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }

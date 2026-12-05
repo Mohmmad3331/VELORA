@@ -2,7 +2,10 @@ package com.velora.musicplayer.feature.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.velora.musicplayer.api.onlinemusic.OnlineArtist
 import com.velora.musicplayer.api.onlinemusic.OnlineMusicSearch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import com.velora.musicplayer.core.common.OnlineTrack
 import kotlinx.coroutines.flow.flow
 import com.velora.musicplayer.core.common.AlbumSummary
@@ -32,10 +35,15 @@ data class SearchResults(
     val isEmpty: Boolean get() = songs.isEmpty() && albums.isEmpty() && artists.isEmpty()
 }
 
+sealed interface DiscographyState {
+    data object Loading : DiscographyState
+    data class Ready(val tracks: List<OnlineTrack>) : DiscographyState
+}
+
 sealed interface OnlineState {
     data object Idle : OnlineState
     data object Loading : OnlineState
-    data class Done(val tracks: List<OnlineTrack>, val failed: List<String>, val offline: Boolean) : OnlineState
+    data class Done(val tracks: List<OnlineTrack>, val failed: List<String>, val offline: Boolean, val artists: List<OnlineArtist> = emptyList()) : OnlineState
 }
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -67,8 +75,12 @@ class SearchViewModel(
                 val text = q.trim()
                 if (text.length < 2) { emit(OnlineState.Idle); return@flow }
                 emit(OnlineState.Loading)
-                val r = onlineSearch.search(text)
-                emit(OnlineState.Done(r.tracks, r.failedSources, r.offline))
+                val (r, artists) = coroutineScope {
+                    val songs = async { onlineSearch.search(text) }
+                    val people = async { runCatching { onlineSearch.searchArtists(text) }.getOrDefault(emptyList()) }
+                    songs.await() to people.await()
+                }
+                emit(OnlineState.Done(r.tracks, r.failedSources, r.offline, artists))
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OnlineState.Idle)
@@ -84,6 +96,22 @@ class SearchViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val recentlyAdded: StateFlow<List<Track>> = library.observeRecentlyAdded(5)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Open artist page (Spotify-style discography, newest first). */
+    val openArtist = MutableStateFlow<OnlineArtist?>(null)
+    val discography = MutableStateFlow<DiscographyState>(DiscographyState.Loading)
+    private var discographyJob: kotlinx.coroutines.Job? = null
+
+    fun openArtist(artist: OnlineArtist) {
+        openArtist.value = artist
+        discography.value = DiscographyState.Loading
+        discographyJob?.cancel()
+        discographyJob = viewModelScope.launch {
+            discography.value = try { DiscographyState.Ready(onlineSearch.artistTracks(artist)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { DiscographyState.Ready(emptyList()) }
+        }
+    }
+
+    fun closeArtist() { discographyJob?.cancel(); openArtist.value = null }
 
     fun setQuery(value: String) { query.value = value }
     fun remember(value: String) { viewModelScope.launch { settings.addSearchHistory(value) } }
