@@ -2,7 +2,6 @@ package com.velora.musicplayer.core.lyricsai
 
 import org.json.JSONArray
 import java.io.File
-import java.util.Locale
 
 /** JNI bridge to tinyasr (Telegram's on-device speech recognition, GPL-3.0-or-later). */
 internal object TinyAsrNative {
@@ -68,8 +67,8 @@ internal object TinyAsrEngine {
     }
 
     /**
-     * Transcribes 16 kHz mono [samples]. Returns "startMs\u0001text" entries (the format [LyricsGenerator.toLrc]
-     * takes), or null on failure / cancellation. Call it from a thread of its own: it pins that thread to the fast cores.
+     * Transcribes 16 kHz mono [samples]. Returns "startMs\u0001text" lines (the format [LyricsGenerator.toLrc]
+     * takes), with the recognized words grouped into lyric lines, or null on failure / cancellation. Call it from a thread of its own: it pins that thread to the fast cores.
      */
     fun transcribe(
         dir: File,
@@ -89,7 +88,7 @@ internal object TinyAsrEngine {
             val file = TinyAsrNative.fileNew(handle, lang, 0)
             if (file == 0L) return null
             try {
-                val out = ArrayList<String>()
+                val out = ArrayList<TinyPiece>()
                 fun drain() {
                     while (true) {
                         val bytes = TinyAsrNative.fileNext(file) ?: break
@@ -109,7 +108,7 @@ internal object TinyAsrEngine {
                 TinyAsrNative.fileFinish(file)
                 drain()
                 onProgress(1f)
-                return out.toTypedArray()
+                return groupWordsIntoLines(out)
             } finally {
                 TinyAsrNative.fileFree(file)
             }
@@ -118,15 +117,56 @@ internal object TinyAsrEngine {
         }
     }
 
-    /** Pieces arrive as a JSON array of {"text","start","end"} with seconds. */
-    private fun parse(json: String, out: MutableList<String>) {
+    /** Pieces arrive as a JSON array of {"text","start","end"} with seconds (usually one word each). */
+    private fun parse(json: String, out: MutableList<TinyPiece>) {
         val arr = try { JSONArray(json) } catch (_: Exception) { return }
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             val text = o.optString("text").trim()
             if (text.isEmpty()) continue
-            val ms = (o.optDouble("start", 0.0) * 1000).toLong().coerceAtLeast(0)
-            out += String.format(Locale.US, "%d\u0001%s", ms, text)
+            val start = (o.optDouble("start", 0.0) * 1000).toLong().coerceAtLeast(0)
+            val end = (o.optDouble("end", o.optDouble("start", 0.0)) * 1000).toLong().coerceAtLeast(start)
+            out += TinyPiece(start, end, text)
         }
     }
+}
+
+/** One recognized piece (normally a word) with its time span in milliseconds. */
+internal data class TinyPiece(val startMs: Long, val endMs: Long, val text: String)
+
+/**
+ * tinyasr returns words; lyrics need lines. A new line starts after a pause, after sentence-ending punctuation,
+ * or when the line gets long. Each line takes the start time of its first word. Output is "startMs\u0001text".
+ */
+internal fun groupWordsIntoLines(
+    pieces: List<TinyPiece>,
+    pauseMs: Long = 700,
+    maxWords: Int = 7,
+    maxChars: Int = 42,
+): Array<String> {
+    val lines = ArrayList<String>()
+    val enders = ".!?؟؛;…"
+    var start = 0L
+    var lastEnd = 0L
+    val words = ArrayList<String>()
+    var chars = 0
+    fun flush() {
+        if (words.isNotEmpty()) lines += "$start\u0001${words.joinToString(" ")}"
+        words.clear()
+        chars = 0
+    }
+    for (p in pieces) {
+        if (words.isNotEmpty()) {
+            val pause = p.startMs - lastEnd > pauseMs
+            val long = words.size >= maxWords || chars + 1 + p.text.length > maxChars
+            val sentenceEnd = words.last().trimEnd('"', '»', ')').lastOrNull()?.let { it in enders } == true
+            if (pause || long || sentenceEnd) flush()
+        }
+        if (words.isEmpty()) start = p.startMs
+        words += p.text
+        chars += p.text.length + 1
+        lastEnd = p.endMs
+    }
+    flush()
+    return lines.toTypedArray()
 }
