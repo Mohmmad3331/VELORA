@@ -314,8 +314,10 @@
     <string name="lyricsai_err_empty">No lyrics were recognized in this song.</string>
     <string name="lyricsai_err_toolong">This track is too long (limit 15 minutes).</string>
     <string name="lyricsai_engine">Engine</string>
-    <string name="lyricsai_engine_local">On this device (offline)</string>
+    <string name="lyricsai_engine_local">Whisper · on this device</string>
     <string name="lyricsai_engine_cloud">My API key (no download)</string>
+    <string name="lyricsai_engine_tiny">TinyASR (Telegram) · fast</string>
+    <string name="lyricsai_tiny_note">Telegram’s small speech model for English and Persian, with timing. One-time download of about 36 MB (speech model, voice detector, language detector), then it runs offline. The models are GPL-3.0 licensed.</string>
     <string name="lyricsai_cloud_hint">To use this, add your API key in Settings → Lyrics &amp; AI.</string>
     <string name="lyricsai_cloud_privacy">The song’s audio is sent to your API provider while lyrics are generated. Nothing is uploaded otherwise.</string>
     <string name="lyricsai_err_auth">The API key was rejected. Check the key in Settings.</string>

@@ -18,6 +18,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      # TinyASR (Telegram's on-device speech recognition, Rust, GPL-3.0-or-later): build its static library for
+      # 64-bit ARM; CMake in :core:lyricsai links it into libvelora_tinyasr.so.
+      - name: Build TinyASR native library
+        run: |
+          set -euxo pipefail
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          rustup target add aarch64-linux-android
+          git clone https://github.com/dkaraush/tinyasr.git /tmp/tinyasr
+          git -C /tmp/tinyasr checkout 8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android29-clang"
+          (cd /tmp/tinyasr && cargo build --release --features c-api --target aarch64-linux-android)
+          DEST=core/lyricsai/src/main/cpp/tinyasr
+          mkdir -p "$DEST/arm64-v8a" "$DEST/include"
+          cp /tmp/tinyasr/target/aarch64-linux-android/release/libtinyasr.a "$DEST/arm64-v8a/"
+          cp /tmp/tinyasr/include/*.h "$DEST/include/"
       - name: Unit tests
         run: gradle testDebugUnitTest --stacktrace
       - name: Build debug APK

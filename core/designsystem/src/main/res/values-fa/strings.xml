@@ -310,8 +310,10 @@
     <string name="lyricsai_err_empty">متنی در این آهنگ تشخیص داده نشد.</string>
     <string name="lyricsai_err_toolong">این آهنگ خیلی طولانی است (حداکثر ۱۵ دقیقه).</string>
     <string name="lyricsai_engine">موتور تشخیص</string>
-    <string name="lyricsai_engine_local">روی همین دستگاه (آفلاین)</string>
+    <string name="lyricsai_engine_local">Whisper · روی همین دستگاه</string>
     <string name="lyricsai_engine_cloud">کلید API من (بدون دانلود)</string>
+    <string name="lyricsai_engine_tiny">TinyASR (تلگرام) · سریع</string>
+    <string name="lyricsai_tiny_note">مدل کوچک تبدیل گفتار به متن تلگرام برای فارسی و انگلیسی، همراه با زمان‌بندی. یک‌بار دانلود حدود ۳۶ مگابایت (مدل گفتار، تشخیص صدا و تشخیص زبان) و بعد کاملاً آفلاین کار می‌کند. مدل‌ها با لایسنس GPL-3.0 هستند.</string>
     <string name="lyricsai_cloud_hint">برای استفاده، کلید API را در تنظیمات ← متن آهنگ و هوش مصنوعی اضافه کن.</string>
     <string name="lyricsai_cloud_privacy">هنگام ساخت متن، صدای آهنگ به سرویس‌دهنده‌ی API تو فرستاده می‌شود. در غیر این صورت چیزی آپلود نمی‌شود.</string>
     <string name="lyricsai_err_auth">کلید API پذیرفته نشد. کلید را در تنظیمات بررسی کن.</string>

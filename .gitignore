@@ -9,3 +9,6 @@ captures/
 *.jks
 *.keystore
 keystore.properties
+
+# TinyASR native library built by CI
+core/lyricsai/src/main/cpp/tinyasr/

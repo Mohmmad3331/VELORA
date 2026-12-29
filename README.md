@@ -36,3 +36,6 @@ GitHub Actions (`.github/workflows/android.yml`) APK دیباگ را به‌عن
 
 ## تست
 فقط unit test منطق خالص (`core:common`) نوشته شده؛ تست پخش روی دستگاه، فرمت‌ها، Audio Focus و UI هنوز انجام نشده.
+
+## لایسنس
+VELORA زیر **GPL-3.0-or-later** منتشر می‌شود (فایل `LICENSE`) چون موتور تبدیل گفتار به متن TinyASR تلگرام (GPL-3.0) را به خود لینک می‌کند. جزئیات در `THIRD_PARTY_NOTICES.md`.

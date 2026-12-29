@@ -20,13 +20,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.asCoroutineDispatcher
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.util.concurrent.Executors
+import java.util.zip.GZIPInputStream
 
 enum class GenPhase { Idle, Downloading, Decoding, Transcribing, Done, Failed }
 enum class GenError { Network, Decode, Engine, Empty, TooLong, Auth, RateLimit }
+
+/** Which recognizer turns the song's audio into text. */
+enum class SpeechEngine { Whisper, TinyAsr, Cloud }
 
 data class GenState(
     val phase: GenPhase = GenPhase.Idle,
@@ -54,6 +60,7 @@ class LyricsGenerator(
     val cloudReady: StateFlow<Boolean> = cloudConfig.map { it != null }.stateIn(scope, SharingStarted.Eagerly, false)
     private var job: Job? = null
     private val modelDir = File(context.filesDir, "whisper").apply { mkdirs() }
+    private val tinyDir = File(context.filesDir, "tinyasr").apply { mkdirs() }
 
     private val _state = MutableStateFlow(GenState())
     val state: StateFlow<GenState> = _state.asStateFlow()
@@ -63,6 +70,83 @@ class LyricsGenerator(
 
     /** False on devices that are not 64-bit ARM. */
     val engineAvailable: Boolean get() = WhisperNative.available
+
+    /** TinyASR needs its native library (64-bit ARM builds only). */
+    val tinyAsrAvailable: Boolean get() = TinyAsrNative.available
+
+    private fun tinyInstalledNow() = TinyAsrFile.entries.all { File(tinyDir, it.local).length() >= it.minBytes }
+    private val _tinyInstalled = MutableStateFlow(tinyInstalledNow())
+    val tinyAsrInstalled: StateFlow<Boolean> = _tinyInstalled.asStateFlow()
+
+    fun deleteTinyAsr() {
+        TinyAsrFile.entries.forEach { File(tinyDir, it.local).delete() }
+        _tinyInstalled.value = tinyInstalledNow()
+    }
+
+    fun downloadTinyAsr() {
+        if (_state.value.busy) return
+        job = scope.launch {
+            _state.value = GenState(GenPhase.Downloading)
+            var doneBefore = 0L
+            var ok = true
+            try {
+                for (f in TinyAsrFile.entries) {
+                    if (File(tinyDir, f.local).length() >= f.minBytes) { doneBefore += f.approxBytes; continue }
+                    val base = doneBefore
+                    if (!downloadGz(f) { got -> _state.value = GenState(GenPhase.Downloading, ((base + got).toFloat() / TinyAsrFile.totalApproxBytes).coerceIn(0f, 1f)) }) { ok = false; break }
+                    doneBefore += f.approxBytes
+                }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) { ok = false }
+            _tinyInstalled.value = tinyInstalledNow()
+            _state.value = if (ok) GenState() else GenState(GenPhase.Failed, error = GenError.Network)
+        }
+    }
+
+    /** Downloads one gzipped file from the first mirror that works and stores it unpacked. */
+    private suspend fun downloadGz(f: TinyAsrFile, onBytes: (Long) -> Unit): Boolean = withContext(Dispatchers.IO) {
+        val target = File(tinyDir, f.local)
+        val part = File(tinyDir, f.local + ".part")
+        for (url in f.urls) {
+            if (!isActive) break
+            val conn = try { URL(url).openConnection() as HttpURLConnection } catch (_: Exception) { continue }
+            try {
+                conn.connectTimeout = 15_000
+                conn.readTimeout = 30_000
+                conn.instanceFollowRedirects = true
+                if (conn.responseCode != 200) continue
+                var got = 0L
+                val counted = object : java.io.FilterInputStream(conn.inputStream) {
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        val n = super.read(b, off, len)
+                        if (n > 0) { got += n; onBytes(got) }
+                        return n
+                    }
+                }
+                GZIPInputStream(counted, 64 * 1024).use { input ->
+                    part.outputStream().use { output ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            if (!isActive) return@withContext false
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            output.write(buf, 0, n)
+                        }
+                    }
+                }
+                if (part.length() < f.minBytes) { part.delete(); continue }
+                target.delete()
+                if (part.renameTo(target)) return@withContext true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                part.delete()
+            } finally {
+                conn.disconnect()
+            }
+        }
+        part.delete()
+        false
+    }
 
     private fun file(m: WhisperModel) = File(modelDir, m.fileName)
     private fun scanInstalled() = WhisperModel.entries.filter { file(it).length() >= it.minBytes }.toSet()
@@ -123,11 +207,13 @@ class LyricsGenerator(
     }
 
     /** [language] is a Whisper code such as "fa" or "en", or "auto". */
-    fun generate(trackId: Long, model: WhisperModel, language: String, useCloud: Boolean = false) {
+    fun generate(trackId: Long, model: WhisperModel, language: String, engine: SpeechEngine = SpeechEngine.Whisper) {
         if (_state.value.busy) return
-        val cloudCfg = if (useCloud) cloudConfig.value else null
-        if (useCloud && cloudCfg == null) { _state.value = GenState(GenPhase.Failed, trackId = trackId, error = GenError.Auth); return }
-        if (cloudCfg == null && !WhisperNative.available) { _state.value = GenState(GenPhase.Failed, trackId = trackId, error = GenError.Engine); return }
+        val cloudCfg = if (engine == SpeechEngine.Cloud) cloudConfig.value else null
+        if (engine == SpeechEngine.Cloud && cloudCfg == null) { _state.value = GenState(GenPhase.Failed, trackId = trackId, error = GenError.Auth); return }
+        val tiny = engine == SpeechEngine.TinyAsr
+        if (tiny && (!TinyAsrNative.available || !tinyInstalledNow())) { _state.value = GenState(GenPhase.Failed, trackId = trackId, error = GenError.Engine); return }
+        if (cloudCfg == null && !tiny && !WhisperNative.available) { _state.value = GenState(GenPhase.Failed, trackId = trackId, error = GenError.Engine); return }
         job = scope.launch {
             try {
                 _state.value = GenState(GenPhase.Decoding, trackId = trackId)
@@ -151,6 +237,19 @@ class LyricsGenerator(
                     } catch (e: CloudException) {
                         if (isActive) _state.value = GenState(GenPhase.Failed, trackId = trackId, error = e.error)
                         return@launch
+                    }
+                } else if (tiny) {
+                    // A thread of its own: tinyasr pins the calling thread to the fast cores.
+                    val executor = Executors.newSingleThreadExecutor()
+                    val dispatcher = executor.asCoroutineDispatcher()
+                    try {
+                        withContext(dispatcher) {
+                            TinyAsrEngine.transcribe(tinyDir, samples, language, { !isActive }) { p ->
+                                _state.value = GenState(GenPhase.Transcribing, p, trackId)
+                            }
+                        }
+                    } finally {
+                        dispatcher.close()
                     }
                 } else withContext(Dispatchers.Default) {
                     val handle = WhisperNative.init(file(model).absolutePath)
