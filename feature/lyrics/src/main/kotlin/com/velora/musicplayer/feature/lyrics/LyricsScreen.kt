@@ -154,13 +154,11 @@ fun LyricsScreen(
     }
     if (generating) GenerateLyricsDialog(generator, trackId, hasExisting = ui is LyricsUi.Has, onDismiss = { generating = false })
     if (editing) {
-        var text by remember { mutableStateOf((ui as? LyricsUi.Has)?.data?.text.orEmpty()) }
-        AlertDialog(
-            onDismissRequest = { editing = false },
-            title = { Text(stringResource(R.string.lyrics_edit_title)) },
-            text = { OutlinedTextField(text, { text = it.take(200_000) }, minLines = 6, maxLines = 12, modifier = Modifier.fillMaxWidth()) },
-            confirmButton = { TextButton(onClick = { vm.save(text); editing = false }) { Text(stringResource(R.string.action_save)) } },
-            dismissButton = { TextButton(onClick = { editing = false }) { Text(stringResource(R.string.dialog_cancel)) } },
+        LyricsEditorDialog(
+            player = player,
+            initialText = (ui as? LyricsUi.Has)?.data?.text.orEmpty(),
+            onSave = { vm.save(it); editing = false },
+            onDismiss = { editing = false },
         )
     }
 }
@@ -198,16 +196,27 @@ private fun LyricsBody(
     LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp + LocalBottomBarInset.current), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         itemsIndexed(lines) { index, line ->
             val isActive = index == active
-            Text(
-                line.text.ifBlank { "♪" },
-                color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                style = if (isActive) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
-                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                     .clickable(enabled = synced) { player.seekTo((line.timeMs - offsetMs).coerceAtLeast(0)) }
                     .padding(vertical = 4.dp),
-            )
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (synced) Text(
+                    formatLrcTime(line.timeMs),
+                    color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                )
+                Text(
+                    line.text.ifBlank { "♪" },
+                    color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = if (isActive) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
