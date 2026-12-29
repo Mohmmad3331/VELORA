@@ -1,0 +1,23 @@
+name: Probe TinyASR
+on:
+  push:
+    paths:
+      - ".github/workflows/probe-tinyasr.yml"
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone and print API
+        run: |
+          git clone --depth 1 https://github.com/dkaraush/tinyasr.git
+          cd tinyasr
+          echo "=== TREE ==="; git ls-files | grep -v '^web/' | grep -v '^models/' | head -80
+          echo "=== MODELS ==="; ls -la models | head -60
+          echo "=== tinyasr.h ==="; cat include/tinyasr.h
+          echo "=== tinylid.h ==="; cat include/tinylid.h
+          echo "=== Cargo.toml ==="; cat Cargo.toml
+          echo "=== examples ==="; ls examples 2>/dev/null; cat examples/transcribe.c 2>/dev/null | head -200
+      - name: Check NDK and rust
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME"; ls "$ANDROID_NDK_HOME" | head -3
+          cargo --version; rustup --version
