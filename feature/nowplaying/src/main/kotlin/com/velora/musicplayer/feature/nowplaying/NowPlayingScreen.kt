@@ -98,6 +98,8 @@ import com.velora.musicplayer.core.ui.TrackActions
 @Composable
 fun NowPlayingScreen(
     actions: TrackActions,
+    lyrics: com.velora.musicplayer.core.data.LyricsRepository,
+    onlineLyrics: com.velora.musicplayer.core.data.OnlineLyricsService,
     onBack: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenAudioStudio: () -> Unit,
@@ -136,7 +138,7 @@ fun NowPlayingScreen(
                         ),
                     )
                 }
-                NowPlayingBody(actions, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
+                NowPlayingBody(actions, lyrics, onlineLyrics, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
             }
         }
     }
@@ -145,6 +147,8 @@ fun NowPlayingScreen(
 @Composable
 private fun NowPlayingBody(
     actions: TrackActions,
+    lyrics: com.velora.musicplayer.core.data.LyricsRepository,
+    onlineLyrics: com.velora.musicplayer.core.data.OnlineLyricsService,
     onBack: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenAudioStudio: () -> Unit,
@@ -193,7 +197,9 @@ private fun NowPlayingBody(
                 contentDescription = stringResource(R.string.cd_artwork),
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(if (landscape) 24.dp else 8.dp))
+        if (!landscape) LyricPreview(player, trackId, lyrics, onlineLyrics, onOpenLyrics)
+        Spacer(Modifier.height(if (landscape) 0.dp else 8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(state.title, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
