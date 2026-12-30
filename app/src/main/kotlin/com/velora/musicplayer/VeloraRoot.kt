@@ -72,7 +72,7 @@ import com.velora.musicplayer.core.designsystem.R
 import com.velora.musicplayer.core.designsystem.VeloraTheme
 import com.velora.musicplayer.core.media.MediaPermissions
 import com.velora.musicplayer.core.playback.PlayerEvent
-import com.velora.musicplayer.core.ui.MiniPlayer
+import com.velora.musicplayer.core.ui.PlayerRecordButton
 import com.velora.musicplayer.core.ui.NavDock
 import androidx.compose.animation.animateContentSize
 import com.velora.musicplayer.feature.home.HomeScreen
@@ -99,6 +99,7 @@ import com.velora.musicplayer.core.playback.AudioEffectsHub
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.safeDrawing
@@ -288,7 +289,13 @@ private fun VeloraNavHost(container: AppContainer) {
                     enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
                     exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
                 ) {
-                    MiniPlayer(container.player, onOpen = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true } })
+                    // The mini player is gone: a small turning record opens the gramophone page instead.
+                    if (playerState.hasMedia) androidx.compose.foundation.layout.Box(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        contentAlignment = androidx.compose.ui.Alignment.CenterEnd,
+                    ) {
+                        PlayerRecordButton(container.player, onOpen = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true } })
+                    }
                 }
                 if (!landscape) NavDock(
                     expanded = navExpanded,

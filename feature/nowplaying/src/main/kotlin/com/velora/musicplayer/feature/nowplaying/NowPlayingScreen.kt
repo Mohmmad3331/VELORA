@@ -3,6 +3,7 @@ package com.velora.musicplayer.feature.nowplaying
 import com.velora.musicplayer.core.designsystem.glass
 import com.velora.musicplayer.core.designsystem.glassSource
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,30 +116,15 @@ fun NowPlayingScreen(
         typography = MaterialTheme.typography,
         shapes = MaterialTheme.shapes,
     ) {
-        val npBackdrop = com.velora.musicplayer.core.designsystem.rememberGlassBackdrop()
-        androidx.compose.runtime.CompositionLocalProvider(
-            com.velora.musicplayer.core.designsystem.LocalGlassBackdrop provides npBackdrop,
-        ) {
-            Box(modifier.fillMaxSize()) {
-                // Everything inside this Box is what the glass panels blur.
-                Box(Modifier.fillMaxSize().glassSource(npBackdrop).background(base.background)) {
-                    if (trackId != null && android.os.Build.VERSION.SDK_INT >= 31) {
-                        TrackArtwork(
-                            trackId, current.album,
-                            Modifier.fillMaxSize().blur(70.dp).alpha(0.6f),
-                            cornerRadius = 0.dp, sizePx = 256,
-                        )
-                    }
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
-                                listOf(accent.copy(alpha = 0.28f), base.background.copy(alpha = 0.60f), base.background.copy(alpha = 0.90f)),
-                            ),
-                        ),
-                    )
-                }
-                NowPlayingBody(actions, lyrics, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
-            }
+        // Same background as every other screen: the app-wide animated style shows through and the glass panels
+        // blur it. Only a soft tint of the cover's colour is added on top.
+        Box(modifier.fillMaxSize()) {
+            Box(
+                Modifier.fillMaxSize().background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f), Color.Transparent)),
+                ),
+            )
+            NowPlayingBody(actions, lyrics, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
         }
     }
 }
@@ -188,10 +174,9 @@ private fun NowPlayingBody(
         }
         Spacer(Modifier.height(20.dp))
         if (!landscape) Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            TrackArtwork(
-                trackId, state.album,
-                Modifier.fillMaxWidth().aspectRatio(1f),
-                cornerRadius = 30.dp, sizePx = 720,
+            com.velora.musicplayer.core.ui.Gramophone(
+                trackId, state.album, state.isPlaying,
+                Modifier.fillMaxWidth(),
                 contentDescription = stringResource(R.string.cd_artwork),
             )
         }
