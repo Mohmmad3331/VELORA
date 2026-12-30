@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Notes
@@ -63,7 +62,6 @@ import java.util.Locale
 fun LyricsScreen(
     player: PlayerController,
     repository: LyricsRepository,
-    online: com.velora.musicplayer.core.data.OnlineLyricsService,
     generator: com.velora.musicplayer.core.lyricsai.LyricsGenerator,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -75,19 +73,15 @@ fun LyricsScreen(
         return
     }
     val vm: LyricsViewModel = viewModel(key = "lyrics-$trackId", factory = viewModelFactory {
-        initializer { LyricsViewModel(repository, online, trackId) }
+        initializer { LyricsViewModel(repository, trackId) }
     })
     val ui by vm.state.collectAsStateWithLifecycle()
-    val onlineStatus by vm.onlineStatus.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val failedText = stringResource(R.string.lyrics_import_failed)
     LaunchedEffect(vm) { vm.importFailed.collect { Toast.makeText(context, failedText, Toast.LENGTH_SHORT).show() } }
-    val savedText = stringResource(R.string.lyrics_saved_offline)
-    LaunchedEffect(vm) { vm.savedOffline.collect { Toast.makeText(context, savedText, Toast.LENGTH_SHORT).show() } }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.import(uri) }
     var editing by remember { mutableStateOf(false) }
     var generating by remember { mutableStateOf(false) }
-    var searching by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -96,62 +90,30 @@ fun LyricsScreen(
                 Text(playerState.title, color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(stringResource(R.string.np_lyrics), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            RoundIconButton(Icons.Rounded.CloudDownload, stringResource(R.string.lyrics_search_online), { searching = true }, modifier = Modifier.padding(end = 8.dp), size = 40.dp)
             RoundIconButton(Icons.Rounded.AutoAwesome, stringResource(R.string.lyrics_generate), { generating = true }, modifier = Modifier.padding(end = 8.dp), size = 40.dp)
             if (ui is LyricsUi.Has) {
                 RoundIconButton(Icons.Rounded.Edit, stringResource(R.string.lyrics_paste), { editing = true }, size = 40.dp)
-                if ((ui as LyricsUi.Has).online.not()) RoundIconButton(Icons.Rounded.Delete, stringResource(R.string.lyrics_delete), { vm.delete() }, modifier = Modifier.padding(start = 8.dp), size = 40.dp)
+                RoundIconButton(Icons.Rounded.Delete, stringResource(R.string.lyrics_delete), { vm.delete() }, modifier = Modifier.padding(start = 8.dp), size = 40.dp)
             }
         }
         GenerationStatus(generator, trackId)
         when (val current = ui) {
             LyricsUi.Loading -> Unit
-            LyricsUi.None -> if (onlineStatus == OnlineStatus.Searching) {
-                Text(stringResource(R.string.lyrics_searching), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-            } else EmptyStateCard(
+            LyricsUi.None -> EmptyStateCard(
                 icon = Icons.Rounded.Notes,
                 title = stringResource(R.string.lyrics_empty_title),
-                message = when (onlineStatus) {
-                    OnlineStatus.NotFound -> stringResource(R.string.lyrics_online_notfound)
-                    OnlineStatus.Offline -> stringResource(R.string.lyrics_online_offline)
-                    OnlineStatus.Busy -> stringResource(R.string.lyrics_online_slow)
-                    OnlineStatus.Error -> stringResource(R.string.lyrics_online_error)
-                    else -> stringResource(R.string.lyrics_empty_msg)
-                },
+                message = stringResource(R.string.lyrics_empty_msg),
                 primaryLabel = stringResource(R.string.lyrics_import),
                 onPrimary = { picker.launch(arrayOf("*/*")) },
                 secondaryLabel = stringResource(R.string.lyrics_paste),
                 onSecondary = { editing = true },
             )
             is LyricsUi.Has -> {
-                if (current.online) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.lyrics_online_badge), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { vm.saveOffline() }) { Text(stringResource(R.string.lyrics_save_offline)) }
-                    }
-                }
                 LyricsBody(player, current.data.parsed.lines, current.data.parsed.synced, current.data.offsetMs, onOffset = vm::setOffset)
             }
         }
     }
 
-    if (searching) {
-        var qTitle by remember { mutableStateOf(playerState.title) }
-        var qArtist by remember { mutableStateOf(playerState.artist) }
-        AlertDialog(
-            onDismissRequest = { searching = false },
-            title = { Text(stringResource(R.string.lyrics_search_online)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.lyrics_search_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(qTitle, { qTitle = it.take(200) }, singleLine = true, label = { Text(stringResource(R.string.lyrics_search_title)) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(qArtist, { qArtist = it.take(200) }, singleLine = true, label = { Text(stringResource(R.string.lyrics_search_artist)) }, modifier = Modifier.fillMaxWidth())
-                }
-            },
-            confirmButton = { TextButton(enabled = qTitle.isNotBlank(), onClick = { vm.search(true, qTitle, qArtist); searching = false }) { Text(stringResource(R.string.lyrics_search_go)) } },
-            dismissButton = { TextButton(onClick = { searching = false }) { Text(stringResource(R.string.dialog_cancel)) } },
-        )
-    }
     if (generating) GenerateLyricsDialog(generator, trackId, hasExisting = ui is LyricsUi.Has, onDismiss = { generating = false })
     if (editing) {
         LyricsEditorDialog(

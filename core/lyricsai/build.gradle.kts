@@ -8,7 +8,7 @@ android {
     compileSdk = 35
     defaultConfig {
         minSdk = 29
-        // whisper.cpp is built for 64-bit ARM only; other ABIs report "engine unsupported" at runtime.
+        // The TinyASR library is built for 64-bit ARM only; other ABIs report "engine unsupported" at runtime.
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release") }

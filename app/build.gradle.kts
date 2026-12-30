@@ -14,6 +14,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        // Only the app's own languages (the libraries ship dozens of translations).
+        resourceConfigurations += listOf("en", "fa")
     }
 
     // Release signing comes from environment variables (never from files in the repo):
@@ -32,8 +34,11 @@ android {
     }
     buildTypes {
         release {
-            // Shrinking stays off until a release build has been verified on a device (Room, Media3 and the native Whisper bridge need keep rules).
-            isMinifyEnabled = false
+            // R8 shrinks code and resources to cut the APK size. Keep rules for the JNI bridge are in proguard-rules.pro;
+            // the debug build is never shrunk, so it stays available if the release build misbehaves on some device.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }

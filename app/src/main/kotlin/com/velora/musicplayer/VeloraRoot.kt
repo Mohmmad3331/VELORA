@@ -134,7 +134,7 @@ private val Tabs = listOf(
 fun VeloraRoot(container: AppContainer) {
     val themeMode by container.settings.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.Dark)
     val accent by container.settings.accentTheme.collectAsStateWithLifecycle(initialValue = AccentTheme.Gold)
-    val uiStyle by container.settings.uiStyle.collectAsStateWithLifecycle(initialValue = com.velora.musicplayer.core.common.UiStyle.Glass)
+    val uiStyle by container.settings.uiStyle.collectAsStateWithLifecycle(initialValue = com.velora.musicplayer.core.common.UiStyle.Glassmorphism)
     val dark = uiStyle.forcedDark() ?: when (themeMode) {
         ThemeMode.Dark -> true
         ThemeMode.Light -> false
@@ -411,7 +411,6 @@ private fun VeloraNavHost(container: AppContainer) {
                 NowPlayingScreen(
                     container.actions,
                     container.lyrics,
-                    container.onlineLyrics,
                     onBack = { navController.popBackStack() },
                     onOpenLyrics = { navController.navigate(Routes.LYRICS) { launchSingleTop = true } },
                     onOpenAudioStudio = { navController.navigate(Routes.AUDIO_STUDIO) { launchSingleTop = true } },
@@ -420,7 +419,7 @@ private fun VeloraNavHost(container: AppContainer) {
                 )
             }
             composable(Routes.LYRICS) {
-                LyricsScreen(container.player, container.lyrics, container.onlineLyrics, container.lyricsGenerator, onBack = { navController.popBackStack() }, modifier = screenModifier)
+                LyricsScreen(container.player, container.lyrics, container.lyricsGenerator, onBack = { navController.popBackStack() }, modifier = screenModifier)
             }
             composable(Routes.AUDIO_STUDIO) {
                 val presetScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -455,7 +454,7 @@ private fun VeloraNavHost(container: AppContainer) {
             }
             composable(Routes.SETTINGS) {
                 val vm: SettingsViewModel = viewModel(factory = viewModelFactory {
-                    initializer { SettingsViewModel(container.settings, container.library, container.stats, container.backup, container.onlineLyrics) }
+                    initializer { SettingsViewModel(container.settings, container.library, container.stats, container.backup) }
                 })
                 SettingsScreen(
                     viewModel = vm,

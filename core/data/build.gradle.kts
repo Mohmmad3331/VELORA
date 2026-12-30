@@ -20,6 +20,5 @@ dependencies {
     api(project(":core:database"))
     api(project(":core:datastore"))
     api(project(":core:media"))
-    api(project(":api:lyrics"))
     implementation(libs.kotlinx.coroutines.android)
 }

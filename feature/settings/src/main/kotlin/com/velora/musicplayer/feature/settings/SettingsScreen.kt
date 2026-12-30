@@ -125,80 +125,6 @@ fun SettingsScreen(
             Text(stringResource(R.string.settings_title), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp))
         }
 
-        Group(stringResource(R.string.settings_lyrics_online)) {
-            val lyricsOn by viewModel.lyricsOnline.collectAsStateWithLifecycle()
-            val lp by viewModel.lyricsProgress.collectAsStateWithLifecycle()
-            val lyricsFound by viewModel.lyricsFound.collectAsStateWithLifecycle()
-            val lyricsScope = androidx.compose.runtime.rememberCoroutineScope()
-            val savedMsg = stringResource(R.string.settings_lyrics_saved_all)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.settings_lyrics_auto), color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(R.string.settings_lyrics_auto_desc), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                }
-                VeloraSwitch(checked = lyricsOn, onCheckedChange = viewModel::setLyricsOnline)
-            }
-            if (lyricsOn) {
-                val status = when {
-                    lp.pause == com.velora.musicplayer.core.data.LyricsScanProgress.Pause.Offline -> stringResource(R.string.settings_lyrics_offline)
-                    lp.pause != null -> stringResource(R.string.settings_lyrics_slow)
-                    lp.running -> stringResource(R.string.settings_lyrics_progress, lp.done, lp.total)
-                    else -> stringResource(R.string.settings_lyrics_found, lyricsFound)
-                }
-                Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-            ActionText(stringResource(R.string.settings_lyrics_save_all)) {
-                lyricsScope.launch {
-                    val n = viewModel.saveAllLyricsOffline()
-                    Toast.makeText(context, String.format(savedMsg, n), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-        Group(stringResource(R.string.settings_ai)) {
-            val cloud by viewModel.cloudAsr.collectAsStateWithLifecycle()
-            var keyText by remember { mutableStateOf("") }
-            var baseText by remember(cloud) { mutableStateOf(cloud?.baseUrl ?: "https://api.openai.com/v1") }
-            var modelText by remember(cloud) { mutableStateOf(cloud?.model ?: "whisper-1") }
-            var showKey by remember { mutableStateOf(false) }
-            Text(stringResource(R.string.settings_ai_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = keyText,
-                onValueChange = { keyText = it.trim() },
-                label = { Text(stringResource(R.string.settings_ai_key)) },
-                singleLine = true,
-                visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-                trailingIcon = { ActionText(stringResource(if (showKey) R.string.settings_ai_hide else R.string.settings_ai_show)) { showKey = !showKey } },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = baseText, onValueChange = { baseText = it },
-                label = { Text(stringResource(R.string.settings_ai_base)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = modelText, onValueChange = { modelText = it },
-                label = { Text(stringResource(R.string.settings_ai_model)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Text(stringResource(R.string.settings_ai_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-            Text(
-                stringResource(if (cloud != null) R.string.settings_ai_saved else R.string.settings_ai_none),
-                color = if (cloud != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ActionText(stringResource(R.string.settings_ai_save)) {
-                    viewModel.saveCloudAsr(keyText, baseText, modelText)
-                    keyText = ""
-                }
-                if (cloud != null) ActionText(stringResource(R.string.settings_ai_remove)) { viewModel.clearCloudAsr(); keyText = "" }
-            }
-        }
-
         Group(stringResource(R.string.settings_appearance), initiallyOpen = true) {
             Text(stringResource(R.string.settings_theme), color = MaterialTheme.colorScheme.onSurface)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -473,7 +399,7 @@ private fun styleDescription(s: com.velora.musicplayer.core.common.UiStyle, lang
 @Composable
 private fun StyleChooser(selected: com.velora.musicplayer.core.common.UiStyle, lang: String, onSelect: (com.velora.musicplayer.core.common.UiStyle) -> Unit) {
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        com.velora.musicplayer.core.common.UiStyle.entries.forEach { option ->
+        com.velora.musicplayer.core.common.UiStyle.selectable.forEach { option ->
             FilterChip(
                 selected = selected == option,
                 onClick = { onSelect(option) },

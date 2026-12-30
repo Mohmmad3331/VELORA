@@ -10,6 +10,3 @@ GPL-3.0-or-later (see `LICENSE`); the complete source is this repository. The vo
 (Silero VAD) is MIT licensed. The models were trained on YODAS v3 (CC BY 3.0).
 The library is built from a pinned upstream commit by `.github/workflows/android.yml`; the model files are
 downloaded by the user inside the app and are not part of the APK.
-
-# Other
-whisper.cpp (MIT) for the optional Whisper engine.

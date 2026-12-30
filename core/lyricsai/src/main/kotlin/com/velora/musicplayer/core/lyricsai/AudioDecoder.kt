@@ -9,7 +9,7 @@ import java.nio.ByteOrder
 
 internal class AudioTooLongException : Exception()
 
-/** Decodes any supported audio file to 16 kHz mono float PCM, the input Whisper expects. */
+/** Decodes any supported audio file to 16 kHz mono float PCM, the input TinyASR expects. */
 internal object AudioDecoder {
     private const val TARGET_RATE = 16_000
     const val MAX_SECONDS = 15 * 60

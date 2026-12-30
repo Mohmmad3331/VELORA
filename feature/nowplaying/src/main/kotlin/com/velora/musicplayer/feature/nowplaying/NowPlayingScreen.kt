@@ -99,7 +99,6 @@ import com.velora.musicplayer.core.ui.TrackActions
 fun NowPlayingScreen(
     actions: TrackActions,
     lyrics: com.velora.musicplayer.core.data.LyricsRepository,
-    onlineLyrics: com.velora.musicplayer.core.data.OnlineLyricsService,
     onBack: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenAudioStudio: () -> Unit,
@@ -138,7 +137,7 @@ fun NowPlayingScreen(
                         ),
                     )
                 }
-                NowPlayingBody(actions, lyrics, onlineLyrics, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
+                NowPlayingBody(actions, lyrics, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
             }
         }
     }
@@ -148,7 +147,6 @@ fun NowPlayingScreen(
 private fun NowPlayingBody(
     actions: TrackActions,
     lyrics: com.velora.musicplayer.core.data.LyricsRepository,
-    onlineLyrics: com.velora.musicplayer.core.data.OnlineLyricsService,
     onBack: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenAudioStudio: () -> Unit,
@@ -198,7 +196,7 @@ private fun NowPlayingBody(
             )
         }
         Spacer(Modifier.height(if (landscape) 24.dp else 8.dp))
-        if (!landscape) LyricPreview(player, trackId, lyrics, onlineLyrics, onOpenLyrics)
+        if (!landscape) LyricPreview(player, trackId, lyrics, onOpenLyrics)
         Spacer(Modifier.height(if (landscape) 0.dp else 8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

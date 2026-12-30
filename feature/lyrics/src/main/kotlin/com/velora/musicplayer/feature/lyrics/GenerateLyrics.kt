@@ -31,10 +31,8 @@ import com.velora.musicplayer.core.designsystem.R
 import com.velora.musicplayer.core.lyricsai.GenError
 import com.velora.musicplayer.core.lyricsai.GenPhase
 import com.velora.musicplayer.core.lyricsai.LyricsGenerator
-import com.velora.musicplayer.core.lyricsai.SpeechEngine
-import com.velora.musicplayer.core.lyricsai.WhisperModel
 
-/** Choose language and model, download the model if missing, then start generation. */
+/** Choose the language, download the TinyASR pack if it is missing, then start generation. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GenerateLyricsDialog(
@@ -43,17 +41,10 @@ fun GenerateLyricsDialog(
     hasExisting: Boolean,
     onDismiss: () -> Unit,
 ) {
-    val installed by generator.installed.collectAsStateWithLifecycle()
+    val installed by generator.tinyAsrInstalled.collectAsStateWithLifecycle()
     val state by generator.state.collectAsStateWithLifecycle()
     var language by remember { mutableStateOf("auto") }
-    var model by remember { mutableStateOf(WhisperModel.Small) }
-    val cloudReady by generator.cloudReady.collectAsStateWithLifecycle()
-    val tinyInstalled by generator.tinyAsrInstalled.collectAsStateWithLifecycle()
-    val tinyAvailable = generator.tinyAsrAvailable
-    var engine by remember(cloudReady) { mutableStateOf(if (cloudReady) SpeechEngine.Cloud else if (tinyAvailable) SpeechEngine.TinyAsr else SpeechEngine.Whisper) }
-    val useCloud = engine == SpeechEngine.Cloud
-    val useTiny = engine == SpeechEngine.TinyAsr
-    val isInstalled = if (useTiny) tinyInstalled else model in installed
+    val available = generator.tinyAsrAvailable
     val downloading = state.phase == GenPhase.Downloading
 
     AlertDialog(
@@ -68,32 +59,16 @@ fun GenerateLyricsDialog(
                         FilterChip(selected = language == code, onClick = { language = code }, label = { Text(stringResource(label)) })
                     }
                 }
-                Text(stringResource(R.string.lyricsai_engine), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = useTiny, onClick = { engine = SpeechEngine.TinyAsr }, enabled = tinyAvailable && !downloading, label = { Text(stringResource(R.string.lyricsai_engine_tiny)) })
-                    FilterChip(selected = engine == SpeechEngine.Whisper, onClick = { engine = SpeechEngine.Whisper }, enabled = !downloading, label = { Text(stringResource(R.string.lyricsai_engine_local)) })
-                    FilterChip(selected = useCloud, onClick = { engine = SpeechEngine.Cloud }, enabled = cloudReady && !downloading, label = { Text(stringResource(R.string.lyricsai_engine_cloud)) })
-                }
-                if (useTiny) Text(stringResource(R.string.lyricsai_tiny_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (!cloudReady) Text(stringResource(R.string.lyricsai_cloud_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (useCloud) Text(stringResource(R.string.lyricsai_cloud_privacy), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (engine == SpeechEngine.Whisper) Text(stringResource(R.string.lyricsai_model), style = MaterialTheme.typography.labelLarge)
-                if (engine == SpeechEngine.Whisper) WhisperModel.entries.forEach { m ->
-                    FilterChip(
-                        selected = model == m, onClick = { model = m }, enabled = !downloading,
-                        label = { Text(stringResource(if (m == WhisperModel.Base) R.string.lyricsai_model_base else R.string.lyricsai_model_small)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (useCloud) {
-                    // No download needed with a personal API key.
+                Text(stringResource(R.string.lyricsai_tiny_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (!available) {
+                    Text(stringResource(R.string.lyricsai_err_engine), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 } else if (downloading) {
                     LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
                     Text(stringResource(R.string.lyricsai_downloading, (state.progress * 100).toInt()), style = MaterialTheme.typography.bodySmall)
-                } else if (!isInstalled) {
+                } else if (!installed) {
                     Text(stringResource(R.string.lyricsai_download_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    TextButton(onClick = { if (useTiny) generator.deleteTinyAsr() else generator.deleteModel(model) }) { Text(stringResource(R.string.lyricsai_delete_model)) }
+                    TextButton(onClick = { generator.deleteTinyAsr() }) { Text(stringResource(R.string.lyricsai_delete_model)) }
                 }
                 if (hasExisting) Text(stringResource(R.string.lyricsai_replace_warn), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 if (state.phase == GenPhase.Failed && state.trackId == null) Text(errorText(state.error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -101,10 +76,10 @@ fun GenerateLyricsDialog(
         },
         confirmButton = {
             when {
-                useCloud -> TextButton(onClick = { generator.generate(trackId, model, language, SpeechEngine.Cloud); onDismiss() }) { Text(stringResource(R.string.lyricsai_start)) }
+                !available -> Unit
                 downloading -> TextButton(onClick = { generator.cancel() }) { Text(stringResource(R.string.lyricsai_cancel)) }
-                !isInstalled -> TextButton(onClick = { if (useTiny) generator.downloadTinyAsr() else generator.downloadModel(model) }) { Text(stringResource(R.string.lyricsai_download)) }
-                else -> TextButton(onClick = { generator.generate(trackId, model, language, engine); onDismiss() }) { Text(stringResource(R.string.lyricsai_start)) }
+                !installed -> TextButton(onClick = { generator.downloadTinyAsr() }) { Text(stringResource(R.string.lyricsai_download)) }
+                else -> TextButton(onClick = { generator.generate(trackId, language); onDismiss() }) { Text(stringResource(R.string.lyricsai_start)) }
             }
         },
         dismissButton = { if (!downloading) TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },
@@ -147,8 +122,6 @@ private fun errorText(error: GenError?): String = stringResource(
         GenError.Decode -> R.string.lyricsai_err_decode
         GenError.Empty -> R.string.lyricsai_err_empty
         GenError.TooLong -> R.string.lyricsai_err_toolong
-        GenError.Auth -> R.string.lyricsai_err_auth
-        GenError.RateLimit -> R.string.lyricsai_err_limit
         else -> R.string.lyricsai_err_engine
     },
 )

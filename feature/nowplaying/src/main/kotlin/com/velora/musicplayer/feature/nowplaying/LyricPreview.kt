@@ -23,24 +23,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.velora.musicplayer.core.common.LrcParser
 import com.velora.musicplayer.core.common.ParsedLyrics
 import com.velora.musicplayer.core.data.LyricsRepository
-import com.velora.musicplayer.core.data.OnlineLyricsService
 import com.velora.musicplayer.core.playback.PlayerController
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
-/** Lyrics of a track plus the user's sync offset, from the device or (not yet saved) from the online cache. */
+/** Lyrics of a track plus the user's sync offset. */
 private data class TimedLyrics(val parsed: ParsedLyrics, val offsetMs: Long)
 
-private fun timedLyrics(trackId: Long?, local: LyricsRepository, online: OnlineLyricsService): Flow<TimedLyrics?> =
+private fun timedLyrics(trackId: Long?, local: LyricsRepository): Flow<TimedLyrics?> =
     if (trackId == null) flowOf(null)
-    else combine(local.observe(trackId), online.observeOnline(trackId)) { saved, remote ->
-        when {
-            saved != null -> TimedLyrics(saved.parsed, saved.offsetMs)
-            remote != null -> TimedLyrics(LrcParser.parse(remote.displayText.orEmpty()), 0L)
-            else -> null
-        }
-    }
+    else local.observe(trackId).map { saved -> saved?.let { TimedLyrics(it.parsed, it.offsetMs) } }
 
 /**
  * The line being sung (and the next one) under the cover on the Now Playing screen. Takes no space when the song
@@ -51,11 +44,10 @@ internal fun LyricPreview(
     player: PlayerController,
     trackId: Long?,
     lyrics: LyricsRepository,
-    onlineLyrics: OnlineLyricsService,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val data by remember(trackId) { timedLyrics(trackId, lyrics, onlineLyrics) }.collectAsStateWithLifecycle(null)
+    val data by remember(trackId) { timedLyrics(trackId, lyrics) }.collectAsStateWithLifecycle(null)
     val current = data
     if (current == null || !current.parsed.synced || current.parsed.lines.isEmpty()) return
     val lines = current.parsed.lines

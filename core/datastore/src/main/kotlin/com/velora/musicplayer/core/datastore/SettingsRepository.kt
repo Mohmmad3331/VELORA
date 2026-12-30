@@ -20,14 +20,6 @@ private val Context.veloraDataStore by preferencesDataStore(name = "velora_setti
 data class SavedQueue(val trackIds: List<Long>, val index: Int, val positionMs: Long)
 data class LastScan(val count: Int, val atMs: Long)
 
-/** User-provided speech-to-text API (OpenAI-compatible). The key is stored encrypted. */
-data class CloudAsrConfig(val apiKey: String, val baseUrl: String, val model: String) {
-    companion object {
-        const val DEFAULT_BASE_URL = "https://api.openai.com/v1"
-        const val DEFAULT_MODEL = "whisper-1"
-    }
-}
-
 class SettingsRepository(context: Context) {
     private val store = context.applicationContext.veloraDataStore
 
@@ -55,9 +47,6 @@ class SettingsRepository(context: Context) {
     val uiStyle: Flow<UiStyle> = store.data.map { UiStyle.fromKey(it[Keys.UI_STYLE]) }
     suspend fun setUiStyle(style: UiStyle) = store.edit { it[Keys.UI_STYLE] = style.key }
     val accentTheme: Flow<AccentTheme> = store.data.map { AccentTheme.fromKey(it[Keys.ACCENT]) }
-    /** Auto-search of lyrics on LRCLIB (only title/artist/album text is sent). On by default. */
-    val lyricsOnline: Flow<Boolean> = store.data.map { it[Keys.LYRICS_ONLINE] ?: true }
-    suspend fun setLyricsOnline(enabled: Boolean) = store.edit { it[Keys.LYRICS_ONLINE] = enabled }
     val collectStats: Flow<Boolean> = store.data.map { it[Keys.COLLECT_STATS] ?: true }
     val searchHistory: Flow<List<String>> = store.data.map { prefs ->
         prefs[Keys.SEARCH_HISTORY]?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
@@ -76,27 +65,9 @@ class SettingsRepository(context: Context) {
     suspend fun saveCustomPresets(serialized: String) = store.edit { it[Keys.CUSTOM_PRESETS] = serialized }
     suspend fun saveEffects(serialized: String) = store.edit { it[Keys.EFFECTS] = serialized }
 
-    /** null when no key has been saved (or it can no longer be decrypted). */
-    val cloudAsr: Flow<CloudAsrConfig?> = store.data.map { prefs ->
-        val key = SecretBox.decrypt(prefs[Keys.ASR_KEY]) ?: return@map null
-        CloudAsrConfig(
-            key,
-            prefs[Keys.ASR_BASE]?.takeIf { it.isNotBlank() } ?: CloudAsrConfig.DEFAULT_BASE_URL,
-            prefs[Keys.ASR_MODEL]?.takeIf { it.isNotBlank() } ?: CloudAsrConfig.DEFAULT_MODEL,
-        )
-    }
-
-    suspend fun setCloudAsr(config: CloudAsrConfig) {
-        val enc = SecretBox.encrypt(config.apiKey.trim())
-        store.edit {
-            it[Keys.ASR_KEY] = enc
-            it[Keys.ASR_BASE] = config.baseUrl.trim().trimEnd('/')
-            it[Keys.ASR_MODEL] = config.model.trim()
-        }
-    }
-
-    suspend fun clearCloudAsr() = store.edit {
-        it.remove(Keys.ASR_KEY); it.remove(Keys.ASR_BASE); it.remove(Keys.ASR_MODEL)
+    /** Removes settings of features that no longer exist (an API key saved earlier must not stay on the device). */
+    suspend fun purgeRemovedSettings() = store.edit {
+        it.remove(Keys.ASR_KEY); it.remove(Keys.ASR_BASE); it.remove(Keys.ASR_MODEL); it.remove(Keys.LYRICS_ONLINE)
     }
 
     suspend fun setThemeMode(mode: ThemeMode) = store.edit { it[Keys.THEME] = mode.key }

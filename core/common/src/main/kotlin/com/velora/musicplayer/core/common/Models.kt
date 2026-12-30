@@ -201,6 +201,9 @@ enum class UiStyle(
     Biomorphic("biomorphic", "Biomorphic", "بایومورفیک", "Organic cells, soft membranes and living curves.", "سلول‌های ارگانیک، غشاهای نرم و منحنی‌های زنده.");
 
     companion object {
-        fun fromKey(key: String?): UiStyle = entries.firstOrNull { it.key == key } ?: Glass
+        /** The styles offered in Settings. Any other saved style (from older versions) falls back to [Glassmorphism]. */
+        val selectable: List<UiStyle> = listOf(Glassmorphism, Pixel)
+
+        fun fromKey(key: String?): UiStyle = selectable.firstOrNull { it.key == key } ?: Glassmorphism
     }
 }
