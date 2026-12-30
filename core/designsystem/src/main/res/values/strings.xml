@@ -363,4 +363,5 @@
     <string name="lyrics_editor_help">Each line has its own time (mm:ss.xx). Tap the clock to set a line to the current playback time. Lines without a time follow the line above.</string>
     <string name="lyrics_editor_set_now">Set to current time</string>
     <string name="lyrics_editor_add">Add line</string>
+    <string name="lyricsai_tip">For the fewest wrong words: choose the song’s language yourself instead of Auto. If the song already has lyrics (even rough or untimed), keep them — they guide the recognizer.</string>
 </resources>

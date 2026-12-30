@@ -39,11 +39,13 @@ fun GenerateLyricsDialog(
     generator: LyricsGenerator,
     trackId: Long,
     hasExisting: Boolean,
+    title: String,
+    artist: String,
     onDismiss: () -> Unit,
 ) {
     val installed by generator.tinyAsrInstalled.collectAsStateWithLifecycle()
     val state by generator.state.collectAsStateWithLifecycle()
-    var language by remember { mutableStateOf("auto") }
+    var language by remember { mutableStateOf("fa") }
     val available = generator.tinyAsrAvailable
     val downloading = state.phase == GenPhase.Downloading
 
@@ -59,6 +61,7 @@ fun GenerateLyricsDialog(
                         FilterChip(selected = language == code, onClick = { language = code }, label = { Text(stringResource(label)) })
                     }
                 }
+                Text(stringResource(R.string.lyricsai_tip), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.lyricsai_tiny_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!available) {
                     Text(stringResource(R.string.lyricsai_err_engine), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -79,7 +82,7 @@ fun GenerateLyricsDialog(
                 !available -> Unit
                 downloading -> TextButton(onClick = { generator.cancel() }) { Text(stringResource(R.string.lyricsai_cancel)) }
                 !installed -> TextButton(onClick = { generator.downloadTinyAsr() }) { Text(stringResource(R.string.lyricsai_download)) }
-                else -> TextButton(onClick = { generator.generate(trackId, language); onDismiss() }) { Text(stringResource(R.string.lyricsai_start)) }
+                else -> TextButton(onClick = { generator.generate(trackId, language, title, artist); onDismiss() }) { Text(stringResource(R.string.lyricsai_start)) }
             }
         },
         dismissButton = { if (!downloading) TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_cancel)) } },

@@ -20,6 +20,7 @@ internal object TinyAsrNative {
     external fun pinBigCores(): Int
     external fun detect(lidPath: String, vadPath: String, samples: FloatArray, candidates: String): String
     external fun fileNew(handle: Long, lang: String, beam: Int): Long
+    external fun fileSetContext(file: Long, title: ByteArray, description: ByteArray, caption: ByteArray)
     external fun filePush(file: Long, samples: FloatArray, offset: Int, count: Int)
     external fun fileNext(file: Long): ByteArray?
     external fun fileFinish(file: Long)
@@ -48,8 +49,14 @@ internal enum class TinyAsrFile(val remote: String, val local: String, val appro
     }
 }
 
+/** Text that guides recognition toward the right words: song title, artist and any lyrics we already have. */
+internal class TinyContext(val title: String = "", val artist: String = "", val knownLyrics: String = "")
+
 internal object TinyAsrEngine {
     private const val CHUNK = 16_000 * 3
+
+    /** Wider than the library's default (4) for fewer wrong words; slower but fine for an offline job. */
+    private const val BEAM = 8
 
     /** Picks the model's code for [requested] ("fa", "en" or "auto"); null if the language cannot be decided. */
     private fun pickLanguage(requested: String, modelLangs: List<String>, samples: FloatArray, dir: File): String? {
@@ -74,6 +81,7 @@ internal object TinyAsrEngine {
         dir: File,
         samples: FloatArray,
         language: String,
+        context: TinyContext,
         isCancelled: () -> Boolean,
         onProgress: (Float) -> Unit,
     ): Array<String>? {
@@ -85,8 +93,14 @@ internal object TinyAsrEngine {
             val modelLangs = TinyAsrNative.langs(handle).split(',').filter { it.isNotBlank() }
             val lang = pickLanguage(language, modelLangs, samples, dir) ?: return null
             if (isCancelled()) return null
-            val file = TinyAsrNative.fileNew(handle, lang, 0)
+            val file = TinyAsrNative.fileNew(handle, lang, BEAM)
             if (file == 0L) return null
+            TinyAsrNative.fileSetContext(
+                file,
+                context.title.toByteArray(Charsets.UTF_8),
+                context.artist.toByteArray(Charsets.UTF_8),
+                context.knownLyrics.toByteArray(Charsets.UTF_8),
+            )
             try {
                 val out = ArrayList<TinyPiece>()
                 fun drain() {

@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -140,12 +141,16 @@ class LyricsGenerator(
     }
 
     /** [language] is "fa", "en" or "auto" (detected from the song). */
-    fun generate(trackId: Long, language: String) {
+    fun generate(trackId: Long, language: String, title: String = "", artist: String = "") {
         if (_state.value.busy) return
         if (!TinyAsrNative.available || !tinyInstalledNow()) { _state.value = GenState(GenPhase.Failed, trackId = trackId, error = GenError.Engine); return }
         job = scope.launch {
             try {
                 _state.value = GenState(GenPhase.Decoding, trackId = trackId)
+                // Lyrics we already have (even rough or untimed) steer the recognizer toward the right words.
+                val known = lyrics.observe(trackId).first()?.text.orEmpty()
+                    .replace(Regex("\\[[^\\]]*]"), "").lines().map { it.trim() }.filter { it.isNotEmpty() }
+                    .joinToString("\n").take(3000)
                 val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, trackId)
                 val samples = try {
                     AudioDecoder.decode(context, uri) { !isActive }
@@ -157,13 +162,14 @@ class LyricsGenerator(
                     return@launch
                 }
 
+                AudioPrep.enhance(samples)
                 _state.value = GenState(GenPhase.Transcribing, trackId = trackId)
                 // A thread of its own: tinyasr pins the calling thread to the fast cores.
                 val executor = Executors.newSingleThreadExecutor()
                 val dispatcher = executor.asCoroutineDispatcher()
                 val segments = try {
                     withContext(dispatcher) {
-                        TinyAsrEngine.transcribe(tinyDir, samples, language, { !isActive }) { p ->
+                        TinyAsrEngine.transcribe(tinyDir, samples, language, TinyContext(title, artist, known), { !isActive }) { p ->
                             _state.value = GenState(GenPhase.Transcribing, p, trackId)
                         }
                     }

@@ -114,7 +114,7 @@ fun LyricsScreen(
         }
     }
 
-    if (generating) GenerateLyricsDialog(generator, trackId, hasExisting = ui is LyricsUi.Has, onDismiss = { generating = false })
+    if (generating) GenerateLyricsDialog(generator, trackId, hasExisting = ui is LyricsUi.Has, title = playerState.title, artist = playerState.artist, onDismiss = { generating = false })
     if (editing) {
         LyricsEditorDialog(
             player = player,

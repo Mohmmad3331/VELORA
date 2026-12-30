@@ -125,6 +125,20 @@ JNIEXPORT jlong JNICALL FN(fileNew)(JNIEnv *env, jobject, jlong handle, jstring 
     return reinterpret_cast<jlong>(f);
 }
 
+static std::string utf8(JNIEnv *env, jbyteArray bytes) {
+    jsize n = env->GetArrayLength(bytes);
+    std::string out(static_cast<size_t>(n), '\0');
+    if (n > 0) env->GetByteArrayRegion(bytes, 0, n, reinterpret_cast<jbyte *>(&out[0]));
+    return out;
+}
+
+// Words that should be preferred while recognizing (song title, artist, known lyrics), as UTF-8 bytes.
+JNIEXPORT void JNICALL FN(fileSetContext)(JNIEnv *env, jobject, jlong file, jbyteArray title, jbyteArray description,
+                                          jbyteArray caption) {
+    std::string t = utf8(env, title), d = utf8(env, description), c = utf8(env, caption);
+    tinyasr_file_set_context(reinterpret_cast<tinyasr_file *>(file), t.c_str(), d.c_str(), c.c_str(), 0.0f);
+}
+
 JNIEXPORT void JNICALL FN(filePush)(JNIEnv *env, jobject, jlong file, jfloatArray samples, jint offset, jint count) {
     if (count <= 0) return;
     std::vector<float> pcm(count);
