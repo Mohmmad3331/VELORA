@@ -174,9 +174,10 @@ private fun NowPlayingBody(
         }
         Spacer(Modifier.height(20.dp))
         if (!landscape) Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            com.velora.musicplayer.core.ui.Gramophone(
-                trackId, state.album, state.isPlaying,
-                Modifier.fillMaxWidth(),
+            TrackArtwork(
+                trackId, state.album,
+                Modifier.fillMaxWidth().aspectRatio(1f),
+                cornerRadius = 30.dp, sizePx = 720,
                 contentDescription = stringResource(R.string.cd_artwork),
             )
         }
