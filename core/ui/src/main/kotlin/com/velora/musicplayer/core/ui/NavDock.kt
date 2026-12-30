@@ -99,68 +99,43 @@ private class DockShape(private val bumpHalfBase: Dp, private val bumpHalfTop: D
 }
 
 /**
- * Bottom navigation dock. The bulge on top is a handle: tap it to slide the bar away (only the small
- * handle stays) and tap again to bring it back. The handle also shows when music is playing.
+ * Bottom navigation dock. It never moves. The bulge on top is a handle for the player above it: tap it
+ * to turn the player card into a record on the bulge, and tap again to bring the card back.
  */
 @Composable
 fun NavDock(
-    expanded: Boolean,
-    onToggle: () -> Unit,
+    playerCollapsed: Boolean,
+    onHandle: () -> Unit,
     isPlaying: Boolean,
     hasMedia: Boolean,
-    currentTrackId: Long? = null,
-    artSeed: String = "",
     modifier: Modifier = Modifier,
     navigation: @Composable () -> Unit,
 ) {
-    AnimatedContent(
-        targetState = expanded,
-        modifier = modifier.fillMaxWidth(),
-        transitionSpec = {
-            (slideInVertically(tween(320, easing = FastOutSlowInEasing)) { it / 2 } + fadeIn(tween(260))) togetherWith
-                (slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { it / 2 } + fadeOut(tween(180)))
-        },
-        label = "navDock",
-    ) { isExpanded ->
-        if (isExpanded) {
-            val dockShape = remember { DockShape(64.dp, 36.dp, 26.dp, 28.dp) }
-            Column(Modifier.fillMaxWidth().frostedBar(dockShape, blur = 30.dp).clip(dockShape)) {
-                Handle(true, isPlaying, hasMedia, onToggle, Modifier.align(Alignment.CenterHorizontally))
-                navigation()
-            }
-        } else {
-            // Collapsed: the mini player hides as a spinning record tucked behind the handle.
-            Box(
-                Modifier.fillMaxWidth().navigationBarsPadding().height(if (hasMedia) 58.dp else 26.dp),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                if (hasMedia) {
-                    VinylDisc(isPlaying, currentTrackId, artSeed, Modifier.align(Alignment.TopCenter).clickable(onClick = onToggle))
-                }
-                Handle(false, isPlaying, hasMedia, onToggle, Modifier.frostedBar(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp), blur = 24.dp))
-            }
-        }
+    val dockShape = remember { DockShape(64.dp, 36.dp, 26.dp, 28.dp) }
+    Column(modifier.fillMaxWidth().frostedBar(dockShape, blur = 30.dp).clip(dockShape)) {
+        Handle(playerCollapsed, isPlaying, hasMedia, onHandle, Modifier.align(Alignment.CenterHorizontally))
+        navigation()
     }
 }
 
 @Composable
-private fun Handle(expanded: Boolean, isPlaying: Boolean, hasMedia: Boolean, onToggle: () -> Unit, modifier: Modifier) {
-    val rotation by animateFloatAsState(if (expanded) 0f else 180f, tween(300), label = "chevron")
+private fun Handle(playerCollapsed: Boolean, isPlaying: Boolean, hasMedia: Boolean, onToggle: () -> Unit, modifier: Modifier) {
+    val rotation by animateFloatAsState(if (playerCollapsed) 180f else 0f, tween(300), label = "chevron")
     Row(
         modifier
             .width(76.dp)
             .height(26.dp)
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .clickable(onClick = onToggle),
+            .then(if (hasMedia) Modifier.clickable(onClick = onToggle) else Modifier),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            Icons.Rounded.KeyboardDoubleArrowDown, null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(20.dp).rotate(rotation),
-        )
         if (hasMedia) {
+            Icon(
+                Icons.Rounded.KeyboardDoubleArrowDown, null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp).rotate(rotation),
+            )
             Spacer(Modifier.width(6.dp))
             PlayingBars(isPlaying)
         }
@@ -191,45 +166,3 @@ private fun PlayingBars(playing: Boolean) {
         },
     )
 }
-
-/**
- * A tiny turntable record. It spins while music plays and keeps its angle when paused, so it never
- * jumps. The label is the current cover.
- */
-@Composable
-private fun VinylDisc(playing: Boolean, trackId: Long?, seed: String, modifier: Modifier = Modifier) {
-    var angle by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(playing) {
-        if (!playing) return@LaunchedEffect
-        var last = withFrameNanosCompat()
-        while (true) {
-            val now = withFrameNanosCompat()
-            angle = (angle + (now - last) / 1_000_000_000f * 72f) % 360f // one turn per 5 s
-            last = now
-        }
-    }
-    val accent = MaterialTheme.colorScheme.primary
-    Box(modifier.size(56.dp), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(56.dp).graphicsLayer { rotationZ = angle }.drawBehind {
-                val r = size.minDimension / 2f
-                drawCircle(Color(0xFF0E0E13), r)
-                var g = r * 0.42f
-                while (g < r - 1f) {
-                    drawCircle(Color.White.copy(alpha = 0.07f), g, style = Stroke(0.8f))
-                    g += r * 0.085f
-                }
-                // light streaks make the rotation readable
-                drawArc(Color.White.copy(alpha = 0.16f), -30f, 26f, true, size = Size(size.width, size.height))
-                drawArc(Color.White.copy(alpha = 0.16f), 150f, 26f, true, size = Size(size.width, size.height))
-                drawCircle(accent.copy(alpha = 0.55f), r, style = Stroke(1.5f))
-            },
-        )
-        Box(Modifier.size(22.dp).graphicsLayer { rotationZ = angle }.clip(CircleShape)) {
-            TrackArtwork(trackId, seed, Modifier.fillMaxSize(), cornerRadius = 11.dp, sizePx = 64)
-        }
-        Box(Modifier.size(4.dp).clip(CircleShape).drawBehind { drawCircle(Color(0xFF0E0E13)) })
-    }
-}
-
-private suspend fun withFrameNanosCompat(): Long = androidx.compose.runtime.withFrameNanos { it }

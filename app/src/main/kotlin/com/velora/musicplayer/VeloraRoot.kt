@@ -72,7 +72,7 @@ import com.velora.musicplayer.core.designsystem.R
 import com.velora.musicplayer.core.designsystem.VeloraTheme
 import com.velora.musicplayer.core.media.MediaPermissions
 import com.velora.musicplayer.core.playback.PlayerEvent
-import com.velora.musicplayer.core.ui.PlayerRecordButton
+import com.velora.musicplayer.core.ui.DockPlayer
 import com.velora.musicplayer.core.ui.NavDock
 import androidx.compose.animation.animateContentSize
 import com.velora.musicplayer.feature.home.HomeScreen
@@ -251,7 +251,7 @@ private fun VeloraNavHost(container: AppContainer) {
         return
     }
 
-    var navExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
+    var playerCollapsed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(true) }
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val drawerState = androidx.compose.material3.rememberDrawerState(androidx.compose.material3.DrawerValue.Closed)
     val drawerScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -284,26 +284,19 @@ private fun VeloraNavHost(container: AppContainer) {
         } else ScaffoldDefaults.contentWindowInsets,
         bottomBar = {
             if (showBars) Column(Modifier.animateContentSize()) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = navExpanded || landscape,
-                    enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
-                    exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
-                ) {
-                    // The mini player is gone: a small turning record opens the gramophone page instead.
-                    if (playerState.hasMedia) androidx.compose.foundation.layout.Box(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                        contentAlignment = androidx.compose.ui.Alignment.CenterEnd,
-                    ) {
-                        PlayerRecordButton(container.player, onOpen = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true } })
-                    }
-                }
+                // The player card turns into a record on the dock's bulge (portrait only; landscape keeps the card).
+                val openNowPlaying = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true }; Unit }
+                DockPlayer(
+                    container.player,
+                    collapsed = playerCollapsed && !landscape,
+                    onCardClick = if (landscape) openNowPlaying else ({ playerCollapsed = true }),
+                    onRecordClick = openNowPlaying,
+                )
                 if (!landscape) NavDock(
-                    expanded = navExpanded,
-                    onToggle = { navExpanded = !navExpanded },
+                    playerCollapsed = playerCollapsed,
+                    onHandle = { playerCollapsed = !playerCollapsed },
                     isPlaying = playerState.isPlaying,
                     hasMedia = playerState.hasMedia,
-                    currentTrackId = playerState.currentTrackId,
-                    artSeed = playerState.album,
                 ) {
                     NavigationBar(containerColor = Color.Transparent) {
                         Tabs.forEach { tab ->

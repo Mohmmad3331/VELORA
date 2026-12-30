@@ -135,17 +135,3 @@ private fun DrawScope.drawTonearm(angleDeg: Float) {
     drawCircle(Color(0xFF1C1C20), radius = s * 0.05f, center = pivot)
     drawCircle(Brush.radialGradient(listOf(Color(0xFFEDEDF0), Color(0xFF8C8C94)), center = pivot, radius = s * 0.035f), radius = s * 0.035f, center = pivot)
 }
-
-/** The small turning record that replaces the mini player: tap it to open the gramophone page. */
-@Composable
-fun PlayerRecordButton(player: PlayerController, onOpen: () -> Unit, modifier: Modifier = Modifier, size: Dp = 64.dp) {
-    val state by player.state.collectAsStateWithLifecycle()
-    if (!state.hasMedia) return
-    val angle = rememberRecordAngle(state.isPlaying)
-    val label = stringResource(R.string.now_playing)
-    VinylRecord(
-        state.currentTrackId, state.album, angle,
-        modifier.size(size).shadow(10.dp, CircleShape).clip(CircleShape).clickable(onClick = onOpen).semantics { contentDescription = label },
-        artSizePx = 192,
-    )
-}
