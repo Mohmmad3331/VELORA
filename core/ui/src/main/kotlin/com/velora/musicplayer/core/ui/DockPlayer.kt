@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -73,11 +74,12 @@ fun DockPlayer(
     val angle = rememberRecordAngle(state.isPlaying)
     // A bouncy spring gives the drop its wobble when it lands.
     val p by animateFloatAsState(if (collapsed) 1f else 0f, spring(dampingRatio = 0.62f, stiffness = 240f), label = "dropMorph")
-    val recordSize = 60.dp
+    val recordSize = 160.dp
     val cardHeight = 68.dp
     val label = stringResource(R.string.now_playing)
 
-    BoxWithConstraints(modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.BottomCenter) {
+    // The big record sinks a little into the dock bulge, so it looks seated on it.
+    BoxWithConstraints(modifier.fillMaxWidth().padding(vertical = 6.dp).offset(y = (28.dp * p.coerceIn(0f, 1f))), contentAlignment = Alignment.BottomCenter) {
         val w = lerp(maxWidth - 24.dp, recordSize, p).coerceAtLeast(recordSize * 0.7f)
         val h = lerp(cardHeight, recordSize, p).coerceAtLeast(recordSize * 0.7f)
         val shape = RoundedCornerShape(lerp(22.dp, recordSize / 2, p.coerceIn(0f, 1f)))
@@ -138,7 +140,7 @@ fun DockPlayer(
                 state.currentTrackId, state.album, angle,
                 Modifier.size(recordSize).graphicsLayer { alpha = rs; scaleX = 0.6f + 0.4f * rs; scaleY = 0.6f + 0.4f * rs }
                     .shadow(10.dp, CircleShape).clip(CircleShape),
-                artSizePx = 192,
+                artSizePx = 400, labelFraction = 0.58f,
             )
         }
     }

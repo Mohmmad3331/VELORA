@@ -63,11 +63,11 @@ fun rememberRecordAngle(playing: Boolean): State<Float> {
 
 /** A black vinyl record with grooves and a sheen; the cover art is its label. */
 @Composable
-fun VinylRecord(trackId: Long?, album: String, angle: State<Float>, modifier: Modifier = Modifier, artSizePx: Int = 400) {
+fun VinylRecord(trackId: Long?, album: String, angle: State<Float>, modifier: Modifier = Modifier, artSizePx: Int = 400, labelFraction: Float = 0.38f) {
     Box(modifier.aspectRatio(1f), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = angle.value }) { drawVinyl() }
         // The label takes about 38% of the record and turns with it.
-        Box(Modifier.fillMaxSize(0.38f).graphicsLayer { rotationZ = angle.value }) {
+        Box(Modifier.fillMaxSize(labelFraction).graphicsLayer { rotationZ = angle.value }) {
             TrackArtwork(trackId, album, Modifier.fillMaxSize().clip(CircleShape), cornerRadius = 500.dp, sizePx = artSizePx)
         }
         Canvas(Modifier.fillMaxSize()) {
