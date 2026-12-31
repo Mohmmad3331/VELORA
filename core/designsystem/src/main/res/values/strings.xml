@@ -312,7 +312,7 @@
     <string name="lyricsai_err_toolong">This track is too long (limit 15 minutes).</string>
     <string name="lyricsai_tiny_note">Telegram’s small speech model for English and Persian, with timing. One-time download of about 36 MB (speech model, voice detector, language detector), then it runs offline. The models are GPL-3.0 licensed.</string>
     <string name="settings_accent">Accent colour</string>
-    <string name="accent_gold">Gold</string>
+    <string name="accent_gold">Gold &amp; blue</string>
     <string name="accent_rose">Rose</string>
     <string name="accent_ocean">Ocean</string>
     <string name="accent_emerald">Emerald</string>

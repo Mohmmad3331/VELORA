@@ -74,7 +74,8 @@ data class AccentTheme(
     val isCustom: Boolean get() = key.startsWith("custom:")
 
     companion object {
-        val Gold = AccentTheme("gold", 0xFFE8C468, 0xFF8A6A1F, 0xFFB8A0FF, 0xFF7C3AED, 0xFF3B1D8F, 0xFFD9A441)
+        // Default: gold accent over a mix of blues (no purple).
+        val Gold = AccentTheme("gold", 0xFFE8C468, 0xFF8A6A1F, 0xFF8FB8FF, 0xFF2563EB, 0xFF0E3A8C, 0xFFD9A441)
         val Rose = AccentTheme("rose", 0xFFF48FB1, 0xFFB0345F, 0xFFFFB4D1, 0xFFC2185B, 0xFF6A1040, 0xFFFF7EB6)
         val Ocean = AccentTheme("ocean", 0xFF64B5F6, 0xFF1F5FA8, 0xFF80DEEA, 0xFF1E66D0, 0xFF0B2E6B, 0xFF22A6C9)
         val Emerald = AccentTheme("emerald", 0xFF5FD6A0, 0xFF1D7A52, 0xFFA5E8C8, 0xFF0E9F6E, 0xFF064E3B, 0xFF34D399)

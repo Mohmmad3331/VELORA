@@ -11,14 +11,14 @@ import com.velora.musicplayer.core.common.UiStyle
 import androidx.compose.ui.graphics.Color
 
 object VeloraPalette {
-    val Night = Color(0xFF07060D)
-    val Panel = Color(0xFF14111F)
-    val Panel2 = Color(0xFF1C1830)
-    val Panel3 = Color(0xFF262040)
+    val Night = Color(0xFF050912)
+    val Panel = Color(0xFF0F1626)
+    val Panel2 = Color(0xFF16203A)
+    val Panel3 = Color(0xFF1E2A4A)
     val Gold = Color(0xFFE8C468)
-    val Lilac = Color(0xFFB8A0FF)
-    val Muted = Color(0xFFAAA7B5)
-    val Ivory = Color(0xFFF7F5FA)
+    val Lilac = Color(0xFF9EC3FF)
+    val Muted = Color(0xFFA7B0C2)
+    val Ivory = Color(0xFFF5F7FB)
     val Purple = Color(0xFF8B5CF6)
 }
 
@@ -57,7 +57,7 @@ internal fun lightColors(a: AccentTheme) = lightColorScheme(
     onPrimaryContainer = Color(a.lightPrimary),
     secondary = Color(a.lightPrimary).copy(alpha = 0.85f),
     onSecondary = Color.White,
-    background = Color(0xFFF7F5FA),
+    background = Color(0xFFF5F7FB),
     onBackground = Color(0xFF1B1A22),
     surface = Color.White,
     onSurface = Color(0xFF1B1A22),

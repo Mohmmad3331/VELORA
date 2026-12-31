@@ -207,10 +207,10 @@ internal fun GlassAurora(modifier: Modifier = Modifier, dark: Boolean = true, ac
     val counter = t.animateFloat(0f, 1f, infiniteRepeatable(tween(75_000, easing = LinearEasing), RepeatMode.Restart), label = "counter")
     val ripple = t.animateFloat(0f, 1f, infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart), label = "ripple")
 
-    val base = if (dark) Color(0xFF07060D) else Color(0xFFF3EEFB)
+    val base = if (dark) Color(0xFF050912) else Color(0xFFEEF3FB)
     val isDefault = accent == com.velora.musicplayer.core.common.AccentTheme.Gold
-    val purple = if (dark) Color(accent.bloom) else if (isDefault) Color(0xFFB69CFF) else androidx.compose.ui.graphics.lerp(Color(accent.bloom), Color.White, 0.5f)
-    val violet = if (dark) Color(accent.violet) else if (isDefault) Color(0xFFD7C8FF) else androidx.compose.ui.graphics.lerp(Color(accent.violet), Color.White, 0.75f)
+    val purple = if (dark) Color(accent.bloom) else if (isDefault) Color(0xFF9CC2FF) else androidx.compose.ui.graphics.lerp(Color(accent.bloom), Color.White, 0.5f)
+    val violet = if (dark) Color(accent.violet) else if (isDefault) Color(0xFFC9DDFF) else androidx.compose.ui.graphics.lerp(Color(accent.violet), Color.White, 0.75f)
     val goldC = if (dark) Color(accent.glow) else if (isDefault) Color(0xFFF2D58A) else androidx.compose.ui.graphics.lerp(Color(accent.glow), Color.White, 0.5f)
     val tints = listOf(purple, goldC, violet, purple)
     val strength = if (dark) 1f else 0.85f

@@ -308,7 +308,7 @@
     <string name="lyricsai_err_toolong">این آهنگ خیلی طولانی است (حداکثر ۱۵ دقیقه).</string>
     <string name="lyricsai_tiny_note">مدل کوچک تبدیل گفتار به متن تلگرام برای فارسی و انگلیسی، همراه با زمان‌بندی. یک‌بار دانلود حدود ۳۶ مگابایت (مدل گفتار، تشخیص صدا و تشخیص زبان) و بعد کاملاً آفلاین کار می‌کند. مدل‌ها با لایسنس GPL-3.0 هستند.</string>
     <string name="settings_accent">رنگ اصلی برنامه</string>
-    <string name="accent_gold">طلایی</string>
+    <string name="accent_gold">طلایی و آبی</string>
     <string name="accent_rose">صورتی</string>
     <string name="accent_ocean">آبی اقیانوسی</string>
     <string name="accent_emerald">زمردی</string>
