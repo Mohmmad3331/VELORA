@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +35,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -74,12 +75,24 @@ fun DockPlayer(
     val angle = rememberRecordAngle(state.isPlaying)
     // A bouncy spring gives the drop its wobble when it lands.
     val p by animateFloatAsState(if (collapsed) 1f else 0f, spring(dampingRatio = 0.62f, stiffness = 240f), label = "dropMorph")
-    val recordSize = 160.dp
+    val recordSize = 216.dp
     val cardHeight = 68.dp
     val label = stringResource(R.string.now_playing)
 
-    // The big record sinks a little into the dock bulge, so it looks seated on it.
-    BoxWithConstraints(modifier.fillMaxWidth().padding(vertical = 6.dp).offset(y = (28.dp * p.coerceIn(0f, 1f))), contentAlignment = Alignment.BottomCenter) {
+    val pc = p.coerceIn(0f, 1f)
+    // Only the upper half of the record shows: its centre sits on the dock's top edge, the dock covers the rest.
+    // The layout reports a shorter height so the lower half does not reserve space.
+    val hiddenDp = recordSize / 2 + 26.dp
+    BoxWithConstraints(
+        modifier.fillMaxWidth()
+            .layout { m, c ->
+                val pl = m.measure(c)
+                val cut = (hiddenDp.toPx() * pc).roundToInt().coerceAtMost(pl.height)
+                layout(pl.width, pl.height - cut) { pl.place(0, 0) }
+            }
+            .padding(top = 6.dp, bottom = lerp(6.dp, 0.dp, pc)),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
         val w = lerp(maxWidth - 24.dp, recordSize, p).coerceAtLeast(recordSize * 0.7f)
         val h = lerp(cardHeight, recordSize, p).coerceAtLeast(recordSize * 0.7f)
         val shape = RoundedCornerShape(lerp(22.dp, recordSize / 2, p.coerceIn(0f, 1f)))

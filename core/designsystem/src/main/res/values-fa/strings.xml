@@ -360,4 +360,5 @@
     <string name="lyrics_editor_set_now">تنظیم روی زمان فعلی</string>
     <string name="lyrics_editor_add">افزودن خط</string>
     <string name="lyricsai_tip">برای کمترین غلط: زبان آهنگ را خودت انتخاب کن، نه «خودکار». اگر آهنگ از قبل متن دارد (حتی ناقص یا بدون زمان) پاکش نکن؛ مدل از آن برای تشخیص درست‌تر کلمات کمک می‌گیرد.</string>
+    <string name="np_lyrics_retry">تلاش دوباره</string>
 </resources>

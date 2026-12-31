@@ -29,9 +29,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /** Lyrics of a track plus the user's sync offset. */
-private data class TimedLyrics(val parsed: ParsedLyrics, val offsetMs: Long)
+internal data class TimedLyrics(val parsed: ParsedLyrics, val offsetMs: Long)
 
-private fun timedLyrics(trackId: Long?, local: LyricsRepository): Flow<TimedLyrics?> =
+internal fun timedLyrics(trackId: Long?, local: LyricsRepository): Flow<TimedLyrics?> =
     if (trackId == null) flowOf(null)
     else local.observe(trackId).map { saved -> saved?.let { TimedLyrics(it.parsed, it.offsetMs) } }
 

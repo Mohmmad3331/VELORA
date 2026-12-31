@@ -364,4 +364,5 @@
     <string name="lyrics_editor_set_now">Set to current time</string>
     <string name="lyrics_editor_add">Add line</string>
     <string name="lyricsai_tip">For the fewest wrong words: choose the song’s language yourself instead of Auto. If the song already has lyrics (even rough or untimed), keep them — they guide the recognizer.</string>
+    <string name="np_lyrics_retry">Try again</string>
 </resources>

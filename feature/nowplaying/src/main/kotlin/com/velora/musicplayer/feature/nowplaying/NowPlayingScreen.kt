@@ -100,6 +100,7 @@ import com.velora.musicplayer.core.ui.TrackActions
 fun NowPlayingScreen(
     actions: TrackActions,
     lyrics: com.velora.musicplayer.core.data.LyricsRepository,
+    generator: com.velora.musicplayer.core.lyricsai.LyricsGenerator,
     onBack: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenAudioStudio: () -> Unit,
@@ -124,7 +125,7 @@ fun NowPlayingScreen(
                     androidx.compose.ui.graphics.Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f), Color.Transparent)),
                 ),
             )
-            NowPlayingBody(actions, lyrics, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
+            NowPlayingBody(actions, lyrics, generator, onBack, onOpenLyrics, onOpenAudioStudio, Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
         }
     }
 }
@@ -133,6 +134,7 @@ fun NowPlayingScreen(
 private fun NowPlayingBody(
     actions: TrackActions,
     lyrics: com.velora.musicplayer.core.data.LyricsRepository,
+    generator: com.velora.musicplayer.core.lyricsai.LyricsGenerator,
     onBack: () -> Unit,
     onOpenLyrics: () -> Unit,
     onOpenAudioStudio: () -> Unit,
@@ -173,16 +175,15 @@ private fun NowPlayingBody(
             Spacer(Modifier.size(40.dp))
         }
         Spacer(Modifier.height(20.dp))
-        if (!landscape) Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            TrackArtwork(
-                trackId, state.album,
-                Modifier.fillMaxWidth().aspectRatio(1f),
-                cornerRadius = 30.dp, sizePx = 720,
-                contentDescription = stringResource(R.string.cd_artwork),
+        var lyricsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        if (!landscape) Box(Modifier.weight(1f).fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 22.dp), contentAlignment = Alignment.Center) {
+            CoverOrLyrics(
+                player, generator, lyrics, trackId, state.album, state.title, state.artist,
+                open = lyricsOpen, onToggle = { lyricsOpen = !lyricsOpen },
             )
         }
         Spacer(Modifier.height(if (landscape) 24.dp else 8.dp))
-        if (!landscape) LyricPreview(player, trackId, lyrics, onOpenLyrics)
+        if (!landscape && !lyricsOpen) LyricPreview(player, trackId, lyrics, onOpenLyrics)
         Spacer(Modifier.height(if (landscape) 0.dp else 8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

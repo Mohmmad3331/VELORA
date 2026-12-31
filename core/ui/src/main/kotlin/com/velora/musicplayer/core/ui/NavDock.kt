@@ -112,7 +112,7 @@ fun NavDock(
     navigation: @Composable () -> Unit,
 ) {
     val dockShape = remember { DockShape(64.dp, 36.dp, 26.dp, 28.dp) }
-    Column(modifier.fillMaxWidth().frostedBar(dockShape, blur = 30.dp).clip(dockShape)) {
+    Column(modifier.fillMaxWidth().frostedBar(dockShape, blur = 30.dp, opacity = 0.97f).clip(dockShape)) {
         Handle(playerCollapsed, isPlaying, hasMedia, onHandle, Modifier.align(Alignment.CenterHorizontally))
         navigation()
     }

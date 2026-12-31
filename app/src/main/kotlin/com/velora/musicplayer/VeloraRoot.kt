@@ -411,6 +411,7 @@ private fun VeloraNavHost(container: AppContainer) {
                 NowPlayingScreen(
                     container.actions,
                     container.lyrics,
+                    container.lyricsGenerator,
                     onBack = { navController.popBackStack() },
                     onOpenLyrics = { navController.navigate(Routes.LYRICS) { launchSingleTop = true } },
                     onOpenAudioStudio = { navController.navigate(Routes.AUDIO_STUDIO) { launchSingleTop = true } },
