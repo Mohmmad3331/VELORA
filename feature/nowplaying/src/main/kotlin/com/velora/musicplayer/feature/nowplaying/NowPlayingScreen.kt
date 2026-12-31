@@ -176,7 +176,7 @@ private fun NowPlayingBody(
         }
         Spacer(Modifier.height(20.dp))
         var lyricsOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-        if (!landscape) Box(Modifier.weight(1f).fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 22.dp), contentAlignment = Alignment.Center) {
+        if (!landscape) Box(Modifier.weight(1f).fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 40.dp), contentAlignment = Alignment.Center) {
             CoverOrLyrics(
                 player, generator, lyrics, trackId, state.album, state.title, state.artist,
                 open = lyricsOpen, onToggle = { lyricsOpen = !lyricsOpen },
