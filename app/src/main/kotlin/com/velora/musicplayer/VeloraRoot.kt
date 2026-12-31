@@ -284,12 +284,12 @@ private fun VeloraNavHost(container: AppContainer) {
         } else ScaffoldDefaults.contentWindowInsets,
         bottomBar = {
             if (showBars) Column(Modifier.animateContentSize()) {
-                // The player card turns into a record on the dock's bulge (portrait only; landscape keeps the card).
+                // Tapping the card or the record opens Now Playing; the dock handle folds the card into a record and back (portrait only).
                 val openNowPlaying = { navController.navigate(Routes.NOW_PLAYING) { launchSingleTop = true }; Unit }
                 DockPlayer(
                     container.player,
                     collapsed = playerCollapsed && !landscape,
-                    onCardClick = if (landscape) openNowPlaying else ({ playerCollapsed = true }),
+                    onCardClick = openNowPlaying,
                     onRecordClick = openNowPlaying,
                 )
                 if (!landscape) NavDock(
